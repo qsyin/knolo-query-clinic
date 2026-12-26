@@ -1,0 +1,14 @@
+{
+  "before": {
+    "image": "before.v5",
+    "policy": "policy.json",
+    "sha256": "2e74f849e890f1c04ac74ac4bf6dfae9887334e36d6717f0b67650f655bd87e6",
+    "stateRoot": "sha256-526e1fded04155ca224e59fe487f848d50de4038ac88b56108a90e6e3f507309"
+  },
+  "after": {
+    "image": "after.v5",
+    "policy": "policy.json",
+    "sha256": "2a6ffb7e3406ae5b649c2f83cbcdfd06462ab79334dc2540572c852b6f638b62",
+    "stateRoot": "sha256-02172ca1dcd562fa41c4379828369680d02ea7e7ce638d54228cc722e9da7610"
+  }
+}

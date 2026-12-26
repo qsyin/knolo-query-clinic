@@ -1,0 +1,574 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; script-src __SCRIPT__; style-src __STYLE__">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Knolo Query Clinic · Offline casebook</title>
+<style>
+:root {
+  color-scheme: light;
+  --paper: #f7f7f1;
+  --ink: #173731;
+  --pine: #123931;
+  --leaf: #126247;
+  --lime: #d5f390;
+  --mint: #dff2dd;
+  --rust: #983916;
+  --peach: #ffe7d8;
+  --muted: #536862;
+  --line: #d7ded4;
+  --mono: ui-monospace, 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+  --serif: Georgia, 'Times New Roman', serif;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  display: grid;
+  grid-template-columns: clamp(230px,18.7vw,280px) minmax(0,1fr);
+  font: 15px/1.45 -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+}
+button, select { color: inherit; background: none; font: inherit; cursor: pointer; padding: 0; border: 0; }
+button:focus-visible, summary:focus-visible, select:focus-visible { outline: 3px solid #b7541d; outline-offset: 3px; }
+code, .mono { font-family: var(--mono); }
+p, h1, h2, h3, ol { margin: 0; }
+h1, h2, h3 { text-wrap: balance; }
+h1, h2 { font: 500 28px/1.14 var(--serif); letter-spacing: -.035em; }
+small, .kicker {
+  font: 600 11px/1.45 var(--mono);
+  letter-spacing: .095em;
+  text-transform: uppercase;
+}
+aside { background: var(--pine); color: #f5f8e9; }
+.rail {
+  display: flex; flex-direction: column; gap: 28px;
+  padding: 32px 16px 24px; min-height: 100vh;
+}
+.logo, .top, .row, .group, .verdict, .heading, .rank-title, .proof-heading {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+}
+.logo { padding-inline: 9px; justify-content: flex-start; gap: 12px; }
+.logo svg { width: 40px; color: var(--lime); flex: none; }
+.logo span { display: block; font: 500 25px/1.15 var(--serif); letter-spacing: -.04em; }
+.logo small { color: var(--lime); font-size: 10px; letter-spacing: .16em; }
+#picker { display: none; }
+#cases { flex: 1; border-top: 1px solid #38594f; }
+.group { margin: 24px 11px 9px; color: #b3cbbf; font-weight: 500; }
+.group::after { content: ""; height: 1px; background: #375a4d; flex: 1; }
+#cases button {
+  display: flex; align-items: baseline; gap: 10px;
+  text-align: left; width: 100%; padding: 12px 10px;
+  font-size: 14px; line-height: 1.35; border-radius: 7px;
+}
+#cases button .mono { color: #a0b9ae; font-size: 11px; }
+#cases button:hover { background: #284d43; }
+#cases [aria-current] { background: var(--lime); color: #15372d; font-weight: 600; }
+#cases [aria-current]:hover { background: #e3faa7; }
+#cases [aria-current] .mono { color: #355e39; }
+#cases button:focus-visible, select:focus-visible { outline-color: var(--lime); }
+.footnote { margin: auto 11px 0; padding-top: 19px; border-top: 1px solid #38594f; color: #b3cbbf; font-size: 13px; }
+.footnote b { color: #ecf4da; display: block; font-size: 14px; margin-bottom: 3px; }
+main { width: 100%; max-width: 1290px; margin: 0 auto; padding: 27px clamp(26px,3.7vw,65px) 34px; min-width: 0; }
+.top { color: var(--muted); font-size: 13px; }
+.top .kicker { color: var(--leaf); }
+#tag { margin-left: 9px; padding-left: 13px; border-left: 1px solid #94a499; }
+.info { display: flex; align-items: center; gap: 17px; }
+.guide-button { display: inline-flex; gap: 6px; align-items: center; font-weight: 600; color: var(--leaf); padding-block: 5px; }
+.guide-button::before {
+  content: "?"; display: inline-grid; place-items: center; width: 15px; height: 15px;
+  border-radius: 100%; border: 1.5px solid; font: 600 11px/1 sans-serif;
+}
+.guide-button:hover, summary:hover { text-decoration: underline; }
+h1 { font-size: clamp(36px,3.25vw,52px); margin: 18px 0 7px; }
+#insight { color: var(--muted); font-size: 16px; line-height: 1.5; }
+#queries { display: flex; gap: 13px; margin-top: 24px; }
+#best { display: contents; }
+.choice {
+  min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 10px;
+  justify-content: center; padding: 14px 18px 16px;
+  border: 1px solid #becdc0; background: white; border-radius: 10px;
+  color: var(--ink); text-align: left;
+}
+button.choice:hover, button.choice[aria-pressed=true] {
+  border-color: var(--leaf); box-shadow: inset 0 0 0 1.5px var(--leaf);
+}
+button.choice[aria-pressed=true] { background: #fbfef6; }
+.choice .row { width: 100%; }
+.choice .kicker { display: inline-flex; gap: 8px; align-items: center; color: var(--muted); }
+button.choice .kicker::before {
+  content: ""; display: inline-block; width: 12px; height: 12px;
+  border: 1px solid #8e9f94; border-radius: 100%; background: white;
+}
+button.choice[aria-pressed=true] .kicker { color: var(--leaf); }
+button.choice[aria-pressed=true] .kicker::before {
+  border-color: var(--leaf); box-shadow: inset 0 0 0 3px #fff; background: var(--leaf);
+}
+.choice code { font-size: clamp(18px,1.56vw,24px); letter-spacing: -.025em; overflow-wrap: anywhere; font-weight: 500; }
+.choice .delta { color: var(--muted); font-size: 12px; white-space: nowrap; }
+#queries:has(.choice:nth-child(2)) .delta { display: none; }
+#queries:has(.choice:nth-child(2)) code { font-size: clamp(16px,1.34vw,21px); }
+.lost, .quoted, mark { color: var(--leaf); background: var(--mint); border-radius: 3px; padding: .05em .1em; }
+.lost { background: var(--peach); color: var(--rust); text-decoration: line-through; text-decoration-thickness: 1.5px; }
+.message { background: #edf2e8; border-color: #dce5d7; gap: 7px; }
+.message strong { font-weight: 550; font-size: 16px; }
+.probes {
+  display: flex; align-items: center; flex-wrap: wrap; column-gap: 14px; row-gap: 10px;
+  padding: 14px 0; border-bottom: 1px solid var(--line);
+}
+.probes .kicker { color: var(--muted); letter-spacing: .07em; }
+#variants { display: flex; flex-wrap: wrap; gap: 4px; }
+#variants button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 2px;
+  width: 39px; height: 32px; color: #637971; background: #fff;
+  border: 1px solid #d0d9d1; border-radius: 6px;
+}
+#variants i { display: block; width: 5px; height: 3px; border-radius: 1px; background: currentColor; }
+#variants i.on { height: 11px; }
+#variants button.pass { color: var(--leaf); background: var(--mint); border-color: #abc8ab; }
+#variants button:hover { border-color: var(--leaf); }
+#variants button[aria-pressed=true] { color: var(--lime); background: var(--pine); border-color: var(--pine); }
+#current { margin-left: auto; font-size: 13px; overflow-wrap: anywhere; }
+.previewing { color: var(--muted); }
+.heading { margin: 23px 0 13px; flex-wrap: wrap; }
+.heading p { color: var(--muted); font-size: 14px; }
+#expect { font-weight: 600; color: var(--ink); }
+.compare, #receipts { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
+.evidence { overflow: hidden; border: 1px solid var(--line); background: #fff; border-radius: 10px; align-self: start; }
+.verdict { align-items: baseline; }
+.trace { padding: 16px 18px 14px; background: #eff2e9; }
+.verdict h3 { font-size: 17px; font-weight: 650; }
+.verdict code { margin-left: 6px; font-size: 11px; color: var(--muted); font-weight: 400; }
+.status { display: inline-block; padding: 3px 8px; white-space: nowrap; border-radius: 5px; font-size: 12px; font-weight: 600; }
+.fail { background: var(--peach); color: var(--rust); }
+.pass { background: var(--mint); color: var(--leaf); }
+.terms { margin-top: 9px; display: flex; gap: 5px; flex-wrap: wrap; align-items: center; font-size: 13px; color: var(--muted); }
+.terms code { color: var(--ink); padding: 1px 5px; background: white; border: 1px solid #dbe2d9; border-radius: 4px; }
+.terms .lost { text-decoration: none; padding: 1px 5px; }
+.match { margin-left: auto; padding-left: 4px; }
+.rank-title { color: var(--muted); font-size: 12px; padding: 11px 18px; border-block: 1px solid var(--line); }
+.rank-title b { font-weight: 550; }
+ol { margin: 0; padding: 0; list-style: none; }
+li { display: flex; gap: 12px; margin: 0 18px; padding: 13px 0 15px; }
+li + li { border-top: 1px solid #e2e7df; }
+.rank { color: #596e65; font: 500 13px/1.5 var(--mono); }
+.hit { font-weight: 600; }
+li p, .empty { color: var(--muted); font-size: 14px; margin-top: 2px; }
+.empty { margin: 18px; }
+mark { font-weight: 550; }
+details { margin-top: 19px; border-block: 1px solid var(--line); }
+summary { color: var(--leaf); font-weight: 600; padding: 13px 0; cursor: pointer; font-size: 14px; }
+summary span { float: right; color: var(--muted); font-size: 12px; font-weight: 400; }
+details p, footer { color: var(--muted); font-size: 13px; }
+.proof { padding-block: 12px 20px; min-width: 0; }
+.proof-heading { margin-block: 4px 10px; }
+.proof-heading code { font-size: 12px; }
+dl { margin: 0; }
+dt { color: var(--muted); font-size: 13px; margin-top: 9px; }
+dd { margin: 3px 0; font: 12px/1.5 var(--mono); overflow-wrap: anywhere; }
+pre { margin: 10px 0 0; border-radius: 7px; background: #e8efe4; color: var(--ink); padding: 13px; white-space: pre-wrap; overflow-wrap: anywhere; font: 12px/1.55 var(--mono); user-select: all; }
+footer { margin-top: 15px; }
+dialog { width: min(92vw,560px); border-radius: 14px; color: var(--ink); border: 0; padding: 26px; background: var(--paper); }
+dialog::backdrop { background: #0a261eb5; }
+dialog button { padding: 4px 12px; border: 1px solid var(--line); border-radius: 6px; }
+dialog p { margin-block: 15px 0; color: var(--muted); }
+dialog strong { color: var(--ink); }
+#announce { position: absolute; height: 1px; width: 1px; overflow: hidden; clip-path: inset(50%); }
+noscript { display: block; padding: 30px; }
+@media (min-width: 960px) and (min-height: 820px) {
+  .rail { position: sticky; top: 0; }
+}
+@media (max-width: 1150px) {
+  main { padding-inline: 24px; }
+  #current { margin-left: 0; }
+  .compare { gap: 12px; }
+  .trace { padding-inline: 13px; }
+  .verdict code { display: none; }
+  .choice { padding-inline: 14px; }
+  #variants button { width: 36px; }
+}
+@media (max-width: 959px) {
+  body { display: block; }
+  .rail { display: flex; flex-direction: row; align-items: center; justify-content: space-between; min-height: 0; padding: 14px 21px; gap: 12px; }
+  .logo { padding: 0; gap: 9px; }
+  .logo svg { width: 33px; }
+  .logo span { font-size: 22px; }
+  .logo small { display: none; }
+  #cases, .footnote { display: none; }
+  #picker { display: block; padding: 9px 30px 9px 9px; max-width: 60%; border-radius: 6px; border: 1px solid #769b84; color: white; background: var(--pine); font-size: 15px; }
+  main { padding-top: 18px; }
+  #variants button { height: 38px; }
+}
+@media (max-width: 760px) {
+  .rail { flex-wrap: wrap; padding: 12px 16px; }
+  main { padding: 16px 17px 25px; }
+  .top, .info { flex-wrap: wrap; gap: 4px; }
+  .info span { display: none; }
+  .top .kicker::after { content: ' · Offline'; }
+  h1 { font-size: clamp(32px,7vw,38px); margin-top: 12px; }
+  #insight { font-size: 15px; }
+  #queries { flex-direction: column; gap: 8px; margin-top: 16px; }
+  .choice { padding: 12px 14px; gap: 5px; }
+  #queries:has(.choice:nth-child(2)) code, .choice code { font-size: 18px; }
+  #current { width: 100%; font-size: 14px; }
+  .probes { padding-block: 13px; gap: 9px; }
+  .heading { gap: 5px; margin: 19px 0 11px; }
+  h2 { font-size: 25px; }
+  .compare, #receipts { grid-template-columns: minmax(0,1fr); }
+  .verdict code { display: inline; }
+  .trace { padding: 13px 15px; }
+  li { margin-inline: 15px; }
+  summary span { display: none; }
+}
+@media (max-width: 535px) {
+  .logo { width: 100%; justify-content: space-between; }
+  .logo svg { width: 29px; }
+  .logo div { display: flex; align-items: baseline; flex: 1; justify-content: space-between; }
+  .logo small { display: inline; }
+  #picker { width: 100%; max-width: 100%; padding-right: 8px; font-size: 16px; }
+  .top .kicker { font-size: 10px; }
+  #tag { padding-left: 6px; margin-left: 5px; }
+  #variants { display: grid; width: 100%; gap: 5px; grid-template-columns: repeat(4,minmax(0,1fr)); }
+  #variants:has(button:nth-child(7)) { grid-template-columns: repeat(7,minmax(0,1fr)); }
+  #variants:has(button:nth-child(11)) { grid-template-columns: repeat(6,minmax(0,1fr)); }
+  #variants button { width: 100%; height: 42px; }
+}
+@media (max-width: 400px) {
+  .verdict code, #tag { display: none; }
+  .choice .delta { font-size: 11px; }
+  .choice code { font-size: 16px; }
+}
+</style>
+</head>
+<body>
+<aside>
+  <div class="rail">
+    <div class="logo">
+      <svg viewBox="0 0 44 44" fill="none" aria-hidden="true">
+        <path d="M5 14V7h9M30 7h9v7M5 30v7h9m16 0h9v-7" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M10 15h10v9l-5 7h-5l5-7h-5zm14 0h10v9l-5 7h-5l5-7h-5z" fill="currentColor"/>
+      </svg>
+      <div><span>Query Clinic</span><small>Knolo casebook</small></div>
+    </div>
+    <nav aria-label="Cases" id="cases"></nav>
+    <select aria-label="Choose a case" id="picker"></select>
+    <p class="footnote"><b id="total"></b>Two pinned images<br>Fictional studio notes</p>
+  </div>
+</aside>
+<main>
+  <div class="top">
+    <div class="kicker"><span id="position"></span><span id="tag"></span></div>
+    <div class="info"><span>Recorded searches · Offline</span><button type="button" class="guide-button" id="help">Reading guide</button></div>
+  </div>
+  <h1 id="headline"></h1>
+  <p id="insight"></p>
+  <section id="queries" aria-label="Original and recommended queries">
+    <button type="button" id="original" class="choice"></button>
+    <div id="best"></div>
+  </section>
+  <div class="probes">
+    <span class="kicker" id="span-label">Try a span</span>
+    <div id="variants" role="group" aria-labelledby="span-label"></div>
+    <code id="current"></code>
+  </div>
+  <section aria-labelledby="ranks">
+    <div class="heading">
+      <h2 id="ranks">Ranked results</h2>
+      <p>Expected text &nbsp;<span id="expect"></span></p>
+    </div>
+    <div class="compare">
+      <article id="before" class="evidence" aria-label="Before"></article>
+      <article id="after" class="evidence" aria-label="After"></article>
+    </div>
+  </section>
+  <details id="proof">
+    <summary>Inspect both receipts<span id="receipt-count"></span></summary>
+    <p>Each index points to a verified bundle in the zero-based evidence.json array. Run these commands from the installed repository to extract and check it. The export refuses to overwrite an existing file.</p>
+    <div id="receipts"></div>
+  </details>
+  <footer>Offline snapshot of recorded Knolo MCP searches. To repeat them locally, run <code>npm run replay</code> in the installed repository.</footer>
+  <p role="status" id="announce"></p>
+  <noscript>Enable local JavaScript to view the recorded queries, or use the command-line replay.</noscript>
+</main>
+<dialog id="guide" aria-labelledby="guide-title">
+  <div class="row"><h2 id="guide-title">Reading the casebook</h2><button type="button" id="close">Close</button></div>
+  <p><strong>First, compare the pins.</strong> Two editions contain the same fictional studio with different notes. Each query ran against both. The expected text is a separate test condition and never goes into the search.</p>
+  <p><strong>Follow the terms.</strong> <code>match = all</code> describes the engine’s planned terms. A <span class="lost">strike</span> marks original words absent from a plan. Green text in a card marks the expected literal.</p>
+  <p><strong>Try a span.</strong> Each button is a recorded query. A tall bar marks a word inside quotation marks. The first button uses no quotes. Pale green buttons pass on both pins. Dark green marks the selection.</p>
+  <p><strong>What passes?</strong> The plan retains all distinct words, the match mode is <code>all</code>, and exactly one authorized hit at limit 8 contains the expected text. Both pins must pass. Equal shortest spans are all kept.</p>
+  <p><strong>Inspect the receipts.</strong> The generator replayed the saved bundles against the pinned images. Receipts establish what was returned. The expected text is a test author’s choice.</p>
+</dialog>
+<script type="application/json" id="snapshot">__SNAPSHOT__</script>
+<script>
+
+'use strict';
+
+/** 根据元素编号 id 返回页面中已有的元素。 */
+function byId(id) {
+  return document.getElementById(id);
+}
+
+/** 以标签名 tag、样式名 cls 和可选纯文本 text 生成元素，返回尚未挂载的节点。 */
+function el(tag, cls = '', text = '') {
+  const node = document.createElement(tag);
+  node.className = cls;
+  node.textContent = text;
+  return node;
+}
+
+/** 返回 n 的两位十进制显示。 */
+function two(n) {
+  return String(n).padStart(2, '0');
+}
+
+const {report, cards, pins, count} = JSON.parse(byId('snapshot').textContent);
+const labels = {QUOTE: 'Quote', HOLD: 'Hold', KEEP: 'Keep'};
+const issues = {empty: 'No hits', partial: 'Partial', ambiguous: 'Multiple hits', dropped: 'Lost terms', wrong: 'Text absent'};
+const insight = {
+  rack: ['Term loss', 'An “all” match can lose B and 27.', 'The original plan keeps only studio and rack. Two new cards push the lilac cloth down to second place.'],
+  bin: ['Short code', 'A2 disappears from the plan.', 'The original search finds the right drawer by chance. Once bin B2 arrives, the search also returns wheels.'],
+  screen: ['Version drift', 'Each pin favors a different pair.', 'Try quoting the first two words, then the last two. Only the full phrase separates the divider from both tools.'],
+  booth: ['Short words', 'A single hit can hide a lost word.', 'The unquoted query leaves an empty plan. Quoting 乙 alone finds the lamp but still drops 展台.'],
+  cover: ['Equal repairs', 'Two shortest phrases survive.', 'The new palette card uses the same words in reverse. Either adjacent pair distinguishes the sleeve on both pins.'],
+  shift: ['Ambiguity', 'The shift is missing.', 'The new pin gives two return points. Both notes contain the entire phrase, so more context is needed.', 'Ask which shift the trolley belongs to.'],
+  changed: ['Content drift', 'One hit, different instructions.', 'The new card calls for a sand roll. Quotation marks cannot bring the old mint roll back.', 'Check the expectation against the new note.'],
+  partial: ['Partial match', 'The right text is only a partial match.', 'The model canopy card never mentions outdoor. Quoting the whole request leaves zero results.', 'Find evidence for outdoor use.'],
+  control: ['Control', 'The original query already works.', 'Both plans retain every word and return one card containing the expected text. Quoting more adds no value.', 'Keep the two unquoted words.']
+};
+let selectedCase = 0;
+let selectedProbe = 0;
+
+/** 从当前用例的实际试验中取出编号为 probe 的候选，返回两版记录。 */
+function trialAt(probe) {
+  return report[selectedCase].trials[probe];
+}
+
+/** 由单版查询结果 row 返回供界面和辅助技术使用的判定文本。 */
+function verdict(row) {
+  return row.issues.map(issue => issues[issue]).join(' · ') || 'Pass';
+}
+
+/** 只高亮原文 text 中首次出现的 literal，返回片段；绝不将卡片或查询解释为网页标记。 */
+function highlight(text, literal) {
+  const part = document.createDocumentFragment();
+  const at = text.indexOf(literal);
+  if (at < 0) part.append(text);
+  else part.append(text.slice(0, at), el('mark', '', literal), text.slice(at + literal.length));
+  return part;
+}
+
+/** 将版本记录 row 转为排名列表；expected 是测试预期文本。返回保留回执中命中顺序的节点。 */
+function ranked(row, expected) {
+  if (!row.objects.length) return el('p', 'empty', 'No card was returned for this query.');
+  const list = el('ol');
+  for (const [i, id] of row.objects.entries()) {
+    const card = cards[id];
+    const item = el('li');
+    const block = el('div');
+    const heading = el('div', 'hit');
+    heading.append(highlight(card.heading, expected));
+    const note = el('p');
+    note.append(highlight(card.note, expected));
+    block.append(heading, note);
+    item.title = card.source;
+    item.append(el('span', 'rank', '#' + (i + 1)), block);
+    list.append(item);
+  }
+  return list;
+}
+
+/** 展示 key 版的 row，name 是显示名，expected 是独立的测试预期。只更新对应的证据栏，无返回值。 */
+function showEdition(key, name, row, expected) {
+  const header = el('div', 'trace');
+  const line = el('div', 'verdict');
+  const title = el('h3', '', name);
+  title.append(el('code', '', pins[key].sha256.slice(0, 8)));
+  const status = el('span', 'status ' + (row.issues.length ? 'fail' : 'pass'), verdict(row));
+  line.append(title, status);
+  const terms = el('div', 'terms', 'Plan ');
+  if (row.terms.length) {
+    for (const term of row.terms) terms.append(el('code', '', term));
+  } else terms.append(el('em', '', 'No terms'));
+  terms.append(el('span', 'match', 'Match '), el('code', '', row.match));
+  header.append(line, terms);
+  if (row.lost.length) {
+    const missing = el('div', 'terms', 'Dropped ');
+    const original = trialAt(0).query.split(' ');
+    for (const lost of row.lost) {
+      const word = original.find(token => token.toLowerCase() === lost);
+      missing.append(el('span', 'lost mono', word ?? lost));
+    }
+    header.append(missing);
+  }
+  const summary = el('div', 'rank-title');
+  const ranks = row.wanted.map(index => '#' + (index + 1)).join(', ');
+  summary.append(el('b', '', row.objects.length + (row.objects.length === 1 ? ' hit' : ' hits')),
+    el('span', '', ranks ? 'Expected text at ' + ranks : 'Expected text absent'));
+  byId(key).replaceChildren(header, summary, ranked(row, expected));
+}
+
+/** 为固定版本 key 生成仅供阅读的命令及证据定位信息。name 为标题，row 为单版试验记录，返回一个证据面板。 */
+function receiptPanel(key, name, row) {
+  const panel = el('section', 'proof');
+  const title = el('div', 'proof-heading');
+  title.append(el('strong', '', name), el('code', '', 'evidence.json [' + row.index + ']'));
+  const fields = el('dl');
+  for (const [label, value] of [
+    ['Receipt ID', row.receiptId], ['Image SHA-256', pins[key].sha256],
+    ['State root', pins[key].stateRoot], ['Plan root', row.planRoot], ['Result root', row.resultRoot]
+  ]) {
+    fields.append(el('dt', '', label), el('dd', '', value));
+  }
+  // 命令只使用固定版本名和从零开始的数字下标，不拼接查询、卡片内容或任意路径。
+  const file = 'probe-' + row.index + '.json';
+  const exportStep = 'node -e "const b=require(\'./evidence.json\')[' + row.index +
+    ']; require(\'node:fs\').writeFileSync(\'' + file + '\',JSON.stringify(b,null,2)+\'\\n\',{flag:\'wx\'})"';
+  const cli = 'node node_modules/@knolo/cli/bin/knolo.mjs receipt ';
+  const args = ' ' + file + ' --pack ' + key + '.v5';
+  panel.append(title, fields, el('pre', '', [exportStep, cli + 'verify' + args, cli + 'cite' + args].join('\n')));
+  return panel;
+}
+
+/** 根据 probe 显示完整查询，preview 区分临时悬停预览与已选记录。无返回值。 */
+function readout(probe, preview = false) {
+  const node = byId('current');
+  node.classList.toggle('previewing', preview);
+  node.textContent = (preview ? 'Preview · ' : 'Viewing · ') + trialAt(probe).query;
+}
+
+/** 选择当前用例内编号为 probe 的试验，联动全部按钮、两版结果与证据索引。无返回值。 */
+function showProbe(probe) {
+  selectedProbe = probe;
+  const record = report[selectedCase];
+  const trial = trialAt(probe);
+  for (const button of document.querySelectorAll('[data-probe]')) {
+    button.setAttribute('aria-pressed', String(Number(button.dataset.probe) === probe));
+  }
+  readout(probe);
+  showEdition('before', 'Before', trial.before, record.expect);
+  showEdition('after', 'After', trial.after, record.expect);
+  byId('receipts').replaceChildren(receiptPanel('before', 'Before', trial.before), receiptPanel('after', 'After', trial.after));
+  byId('receipt-count').textContent = 'Probe ' + (probe + 1) + ' of ' + record.trials.length;
+  byId('announce').textContent = trial.query + '. Before, ' + verdict(trial.before) + '. After, ' + verdict(trial.after);
+}
+
+/** 将 button 绑定到 probe 对应的候选记录。返回该按钮，方便构造不同形式的查询控件。 */
+function bind(button, probe) {
+  button.type = 'button';
+  button.dataset.probe = probe;
+  button.onclick = () => showProbe(probe);
+  return button;
+}
+
+/** 将 button 渲染为编号 probe 的查询选项，label 为可读标题。原始查询标出丢词，修复方案标出短语。无返回值。 */
+function queryChoice(button, probe, label) {
+  const trial = trialAt(probe);
+  const line = el('span', 'row');
+  const count = trial.before.objects.length + ' → ' + trial.after.objects.length;
+  line.append(el('span', 'kicker', label), el('span', 'delta mono', 'Hits ' + count));
+  const query = el('code');
+  const lost = new Set([...trial.before.lost, ...trial.after.lost]);
+  const original = trialAt(0).query.split(' ');
+  if (!trial.width) {
+    for (const [i, word] of original.entries()) {
+      if (i) query.append(' ');
+      query.append(lost.has(word.toLowerCase()) ? el('span', 'lost', word) : word);
+    }
+  } else {
+    const start = trial.query.indexOf('"');
+    const end = trial.query.lastIndexOf('"') + 1;
+    query.append(trial.query.slice(0, start), el('span', 'quoted', trial.query.slice(start, end)), trial.query.slice(end));
+  }
+  bind(button, probe).replaceChildren(line, query);
+}
+
+/** 将全部方案绘制为等宽按钮。record 是当前用例，长柱表示位于引号内的词。无返回值。 */
+function spans(record) {
+  const host = byId('variants');
+  host.replaceChildren();
+  const size = record.trials[0].query.split(' ').length;
+  for (const [probe, trial] of record.trials.entries()) {
+    const pass = !trial.before.issues.length && !trial.after.issues.length;
+    const button = bind(el('button', pass ? 'pass' : ''), probe);
+    button.title = trial.query + ' · Before — ' + verdict(trial.before) + ' · After — ' + verdict(trial.after);
+    button.setAttribute('aria-label', button.title);
+    for (let i = 0; i < size; i++) {
+      button.append(el('i', i >= trial.start && i < trial.start + trial.width ? 'on' : ''));
+    }
+    // 换用例时移除仍有焦点的按钮会触发失焦事件。旧按钮不能再引用新用例的候选下标。
+    button.onmouseenter = button.onfocus = () => {
+      if (button.isConnected && report[selectedCase] === record) readout(probe, probe !== selectedProbe);
+    };
+    button.onmouseleave = button.onblur = () => {
+      if (button.isConnected && report[selectedCase] === record) readout(selectedProbe);
+    };
+    host.append(button);
+  }
+}
+
+/** 选择用例 index，同步桌面和手机导航并显示原始查询。无返回值。 */
+function chooseCase(index) {
+  selectedProbe = 0;
+  selectedCase = index;
+  const record = report[index];
+  const [tag, title, explanation, next] = insight[record.id];
+  byId('picker').value = String(index);
+  for (const [i, button] of [...byId('cases').querySelectorAll('button')].entries()) {
+    if (i === index) button.setAttribute('aria-current', 'true');
+    else button.removeAttribute('aria-current');
+  }
+  byId('position').textContent = 'Case ' + two(index + 1) + ' / ' + two(report.length);
+  byId('tag').textContent = tag;
+  byId('headline').textContent = title;
+  byId('insight').textContent = explanation;
+  byId('expect').textContent = '“' + record.expect + '”';
+  queryChoice(byId('original'), 0, 'Original query');
+  const best = byId('best');
+  best.replaceChildren();
+  if (record.action === 'QUOTE') {
+    for (const [i, probe] of record.best.entries()) {
+      const button = el('button', 'choice');
+      queryChoice(button, probe, record.best.length === 1 ? 'Shortest fix' : 'Tied fix ' + (i + 1));
+      best.append(button);
+    }
+  } else {
+    const note = el('div', 'choice message');
+    note.append(el('span', 'kicker', record.action === 'HOLD' ? 'Hold · No stable quote' : 'Keep · Passes both pins'),
+      el('strong', '', next));
+    best.append(note);
+  }
+  spans(record);
+  showProbe(0);
+}
+
+/** 使用已验证样例完成导航初始化。无参数，无返回值。 */
+function start() {
+  let group;
+  for (const [index, record] of report.entries()) {
+    if (group !== record.action) {
+      group = record.action;
+      const total = report.filter(r => r.action === group).length;
+      byId('cases').append(el('div', 'kicker group', labels[group] + ' · ' + two(total)));
+    }
+    const button = el('button');
+    button.type = 'button';
+    button.append(el('span', 'mono', two(index + 1)), record.query);
+    button.onclick = () => {
+      chooseCase(index);
+      window.scrollTo(0, 0);
+    };
+    byId('cases').append(button);
+    byId('picker').add(new Option(two(index + 1) + ' · ' + record.query + ' — ' + labels[group], index));
+  }
+  byId('total').textContent = count + ' MCP receipts';
+  byId('picker').onchange = () => chooseCase(Number(byId('picker').value));
+  byId('help').onclick = () => byId('guide').showModal();
+  byId('close').onclick = () => byId('guide').close();
+  chooseCase(0);
+}
+
+start();
+</script>
+</body>
+</html>

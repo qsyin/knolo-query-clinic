@@ -1,0 +1,574 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; script-src 'sha256-xx5c0uc6/AxozMxxXDa1WtHIFjRD7jt1hR6ZevIDrdE='; style-src 'sha256-v9H25Gd4N1K5POzWAjemlbWMe8K+sIIznm6YS4LcuPo='">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Knolo Query Clinic · Offline casebook</title>
+<style>
+:root {
+  color-scheme: light;
+  --paper: #f7f7f1;
+  --ink: #173731;
+  --pine: #123931;
+  --leaf: #126247;
+  --lime: #d5f390;
+  --mint: #dff2dd;
+  --rust: #983916;
+  --peach: #ffe7d8;
+  --muted: #536862;
+  --line: #d7ded4;
+  --mono: ui-monospace, 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+  --serif: Georgia, 'Times New Roman', serif;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  display: grid;
+  grid-template-columns: clamp(230px,18.7vw,280px) minmax(0,1fr);
+  font: 15px/1.45 -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+}
+button, select { color: inherit; background: none; font: inherit; cursor: pointer; padding: 0; border: 0; }
+button:focus-visible, summary:focus-visible, select:focus-visible { outline: 3px solid #b7541d; outline-offset: 3px; }
+code, .mono { font-family: var(--mono); }
+p, h1, h2, h3, ol { margin: 0; }
+h1, h2, h3 { text-wrap: balance; }
+h1, h2 { font: 500 28px/1.14 var(--serif); letter-spacing: -.035em; }
+small, .kicker {
+  font: 600 11px/1.45 var(--mono);
+  letter-spacing: .095em;
+  text-transform: uppercase;
+}
+aside { background: var(--pine); color: #f5f8e9; }
+.rail {
+  display: flex; flex-direction: column; gap: 28px;
+  padding: 32px 16px 24px; min-height: 100vh;
+}
+.logo, .top, .row, .group, .verdict, .heading, .rank-title, .proof-heading {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+}
+.logo { padding-inline: 9px; justify-content: flex-start; gap: 12px; }
+.logo svg { width: 40px; color: var(--lime); flex: none; }
+.logo span { display: block; font: 500 25px/1.15 var(--serif); letter-spacing: -.04em; }
+.logo small { color: var(--lime); font-size: 10px; letter-spacing: .16em; }
+#picker { display: none; }
+#cases { flex: 1; border-top: 1px solid #38594f; }
+.group { margin: 24px 11px 9px; color: #b3cbbf; font-weight: 500; }
+.group::after { content: ""; height: 1px; background: #375a4d; flex: 1; }
+#cases button {
+  display: flex; align-items: baseline; gap: 10px;
+  text-align: left; width: 100%; padding: 12px 10px;
+  font-size: 14px; line-height: 1.35; border-radius: 7px;
+}
+#cases button .mono { color: #a0b9ae; font-size: 11px; }
+#cases button:hover { background: #284d43; }
+#cases [aria-current] { background: var(--lime); color: #15372d; font-weight: 600; }
+#cases [aria-current]:hover { background: #e3faa7; }
+#cases [aria-current] .mono { color: #355e39; }
+#cases button:focus-visible, select:focus-visible { outline-color: var(--lime); }
+.footnote { margin: auto 11px 0; padding-top: 19px; border-top: 1px solid #38594f; color: #b3cbbf; font-size: 13px; }
+.footnote b { color: #ecf4da; display: block; font-size: 14px; margin-bottom: 3px; }
+main { width: 100%; max-width: 1290px; margin: 0 auto; padding: 27px clamp(26px,3.7vw,65px) 34px; min-width: 0; }
+.top { color: var(--muted); font-size: 13px; }
+.top .kicker { color: var(--leaf); }
+#tag { margin-left: 9px; padding-left: 13px; border-left: 1px solid #94a499; }
+.info { display: flex; align-items: center; gap: 17px; }
+.guide-button { display: inline-flex; gap: 6px; align-items: center; font-weight: 600; color: var(--leaf); padding-block: 5px; }
+.guide-button::before {
+  content: "?"; display: inline-grid; place-items: center; width: 15px; height: 15px;
+  border-radius: 100%; border: 1.5px solid; font: 600 11px/1 sans-serif;
+}
+.guide-button:hover, summary:hover { text-decoration: underline; }
+h1 { font-size: clamp(36px,3.25vw,52px); margin: 18px 0 7px; }
+#insight { color: var(--muted); font-size: 16px; line-height: 1.5; }
+#queries { display: flex; gap: 13px; margin-top: 24px; }
+#best { display: contents; }
+.choice {
+  min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 10px;
+  justify-content: center; padding: 14px 18px 16px;
+  border: 1px solid #becdc0; background: white; border-radius: 10px;
+  color: var(--ink); text-align: left;
+}
+button.choice:hover, button.choice[aria-pressed=true] {
+  border-color: var(--leaf); box-shadow: inset 0 0 0 1.5px var(--leaf);
+}
+button.choice[aria-pressed=true] { background: #fbfef6; }
+.choice .row { width: 100%; }
+.choice .kicker { display: inline-flex; gap: 8px; align-items: center; color: var(--muted); }
+button.choice .kicker::before {
+  content: ""; display: inline-block; width: 12px; height: 12px;
+  border: 1px solid #8e9f94; border-radius: 100%; background: white;
+}
+button.choice[aria-pressed=true] .kicker { color: var(--leaf); }
+button.choice[aria-pressed=true] .kicker::before {
+  border-color: var(--leaf); box-shadow: inset 0 0 0 3px #fff; background: var(--leaf);
+}
+.choice code { font-size: clamp(18px,1.56vw,24px); letter-spacing: -.025em; overflow-wrap: anywhere; font-weight: 500; }
+.choice .delta { color: var(--muted); font-size: 12px; white-space: nowrap; }
+#queries:has(.choice:nth-child(2)) .delta { display: none; }
+#queries:has(.choice:nth-child(2)) code { font-size: clamp(16px,1.34vw,21px); }
+.lost, .quoted, mark { color: var(--leaf); background: var(--mint); border-radius: 3px; padding: .05em .1em; }
+.lost { background: var(--peach); color: var(--rust); text-decoration: line-through; text-decoration-thickness: 1.5px; }
+.message { background: #edf2e8; border-color: #dce5d7; gap: 7px; }
+.message strong { font-weight: 550; font-size: 16px; }
+.probes {
+  display: flex; align-items: center; flex-wrap: wrap; column-gap: 14px; row-gap: 10px;
+  padding: 14px 0; border-bottom: 1px solid var(--line);
+}
+.probes .kicker { color: var(--muted); letter-spacing: .07em; }
+#variants { display: flex; flex-wrap: wrap; gap: 4px; }
+#variants button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 2px;
+  width: 39px; height: 32px; color: #637971; background: #fff;
+  border: 1px solid #d0d9d1; border-radius: 6px;
+}
+#variants i { display: block; width: 5px; height: 3px; border-radius: 1px; background: currentColor; }
+#variants i.on { height: 11px; }
+#variants button.pass { color: var(--leaf); background: var(--mint); border-color: #abc8ab; }
+#variants button:hover { border-color: var(--leaf); }
+#variants button[aria-pressed=true] { color: var(--lime); background: var(--pine); border-color: var(--pine); }
+#current { margin-left: auto; font-size: 13px; overflow-wrap: anywhere; }
+.previewing { color: var(--muted); }
+.heading { margin: 23px 0 13px; flex-wrap: wrap; }
+.heading p { color: var(--muted); font-size: 14px; }
+#expect { font-weight: 600; color: var(--ink); }
+.compare, #receipts { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
+.evidence { overflow: hidden; border: 1px solid var(--line); background: #fff; border-radius: 10px; align-self: start; }
+.verdict { align-items: baseline; }
+.trace { padding: 16px 18px 14px; background: #eff2e9; }
+.verdict h3 { font-size: 17px; font-weight: 650; }
+.verdict code { margin-left: 6px; font-size: 11px; color: var(--muted); font-weight: 400; }
+.status { display: inline-block; padding: 3px 8px; white-space: nowrap; border-radius: 5px; font-size: 12px; font-weight: 600; }
+.fail { background: var(--peach); color: var(--rust); }
+.pass { background: var(--mint); color: var(--leaf); }
+.terms { margin-top: 9px; display: flex; gap: 5px; flex-wrap: wrap; align-items: center; font-size: 13px; color: var(--muted); }
+.terms code { color: var(--ink); padding: 1px 5px; background: white; border: 1px solid #dbe2d9; border-radius: 4px; }
+.terms .lost { text-decoration: none; padding: 1px 5px; }
+.match { margin-left: auto; padding-left: 4px; }
+.rank-title { color: var(--muted); font-size: 12px; padding: 11px 18px; border-block: 1px solid var(--line); }
+.rank-title b { font-weight: 550; }
+ol { margin: 0; padding: 0; list-style: none; }
+li { display: flex; gap: 12px; margin: 0 18px; padding: 13px 0 15px; }
+li + li { border-top: 1px solid #e2e7df; }
+.rank { color: #596e65; font: 500 13px/1.5 var(--mono); }
+.hit { font-weight: 600; }
+li p, .empty { color: var(--muted); font-size: 14px; margin-top: 2px; }
+.empty { margin: 18px; }
+mark { font-weight: 550; }
+details { margin-top: 19px; border-block: 1px solid var(--line); }
+summary { color: var(--leaf); font-weight: 600; padding: 13px 0; cursor: pointer; font-size: 14px; }
+summary span { float: right; color: var(--muted); font-size: 12px; font-weight: 400; }
+details p, footer { color: var(--muted); font-size: 13px; }
+.proof { padding-block: 12px 20px; min-width: 0; }
+.proof-heading { margin-block: 4px 10px; }
+.proof-heading code { font-size: 12px; }
+dl { margin: 0; }
+dt { color: var(--muted); font-size: 13px; margin-top: 9px; }
+dd { margin: 3px 0; font: 12px/1.5 var(--mono); overflow-wrap: anywhere; }
+pre { margin: 10px 0 0; border-radius: 7px; background: #e8efe4; color: var(--ink); padding: 13px; white-space: pre-wrap; overflow-wrap: anywhere; font: 12px/1.55 var(--mono); user-select: all; }
+footer { margin-top: 15px; }
+dialog { width: min(92vw,560px); border-radius: 14px; color: var(--ink); border: 0; padding: 26px; background: var(--paper); }
+dialog::backdrop { background: #0a261eb5; }
+dialog button { padding: 4px 12px; border: 1px solid var(--line); border-radius: 6px; }
+dialog p { margin-block: 15px 0; color: var(--muted); }
+dialog strong { color: var(--ink); }
+#announce { position: absolute; height: 1px; width: 1px; overflow: hidden; clip-path: inset(50%); }
+noscript { display: block; padding: 30px; }
+@media (min-width: 960px) and (min-height: 820px) {
+  .rail { position: sticky; top: 0; }
+}
+@media (max-width: 1150px) {
+  main { padding-inline: 24px; }
+  #current { margin-left: 0; }
+  .compare { gap: 12px; }
+  .trace { padding-inline: 13px; }
+  .verdict code { display: none; }
+  .choice { padding-inline: 14px; }
+  #variants button { width: 36px; }
+}
+@media (max-width: 959px) {
+  body { display: block; }
+  .rail { display: flex; flex-direction: row; align-items: center; justify-content: space-between; min-height: 0; padding: 14px 21px; gap: 12px; }
+  .logo { padding: 0; gap: 9px; }
+  .logo svg { width: 33px; }
+  .logo span { font-size: 22px; }
+  .logo small { display: none; }
+  #cases, .footnote { display: none; }
+  #picker { display: block; padding: 9px 30px 9px 9px; max-width: 60%; border-radius: 6px; border: 1px solid #769b84; color: white; background: var(--pine); font-size: 15px; }
+  main { padding-top: 18px; }
+  #variants button { height: 38px; }
+}
+@media (max-width: 760px) {
+  .rail { flex-wrap: wrap; padding: 12px 16px; }
+  main { padding: 16px 17px 25px; }
+  .top, .info { flex-wrap: wrap; gap: 4px; }
+  .info span { display: none; }
+  .top .kicker::after { content: ' · Offline'; }
+  h1 { font-size: clamp(32px,7vw,38px); margin-top: 12px; }
+  #insight { font-size: 15px; }
+  #queries { flex-direction: column; gap: 8px; margin-top: 16px; }
+  .choice { padding: 12px 14px; gap: 5px; }
+  #queries:has(.choice:nth-child(2)) code, .choice code { font-size: 18px; }
+  #current { width: 100%; font-size: 14px; }
+  .probes { padding-block: 13px; gap: 9px; }
+  .heading { gap: 5px; margin: 19px 0 11px; }
+  h2 { font-size: 25px; }
+  .compare, #receipts { grid-template-columns: minmax(0,1fr); }
+  .verdict code { display: inline; }
+  .trace { padding: 13px 15px; }
+  li { margin-inline: 15px; }
+  summary span { display: none; }
+}
+@media (max-width: 535px) {
+  .logo { width: 100%; justify-content: space-between; }
+  .logo svg { width: 29px; }
+  .logo div { display: flex; align-items: baseline; flex: 1; justify-content: space-between; }
+  .logo small { display: inline; }
+  #picker { width: 100%; max-width: 100%; padding-right: 8px; font-size: 16px; }
+  .top .kicker { font-size: 10px; }
+  #tag { padding-left: 6px; margin-left: 5px; }
+  #variants { display: grid; width: 100%; gap: 5px; grid-template-columns: repeat(4,minmax(0,1fr)); }
+  #variants:has(button:nth-child(7)) { grid-template-columns: repeat(7,minmax(0,1fr)); }
+  #variants:has(button:nth-child(11)) { grid-template-columns: repeat(6,minmax(0,1fr)); }
+  #variants button { width: 100%; height: 42px; }
+}
+@media (max-width: 400px) {
+  .verdict code, #tag { display: none; }
+  .choice .delta { font-size: 11px; }
+  .choice code { font-size: 16px; }
+}
+</style>
+</head>
+<body>
+<aside>
+  <div class="rail">
+    <div class="logo">
+      <svg viewBox="0 0 44 44" fill="none" aria-hidden="true">
+        <path d="M5 14V7h9M30 7h9v7M5 30v7h9m16 0h9v-7" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M10 15h10v9l-5 7h-5l5-7h-5zm14 0h10v9l-5 7h-5l5-7h-5z" fill="currentColor"/>
+      </svg>
+      <div><span>Query Clinic</span><small>Knolo casebook</small></div>
+    </div>
+    <nav aria-label="Cases" id="cases"></nav>
+    <select aria-label="Choose a case" id="picker"></select>
+    <p class="footnote"><b id="total"></b>Two pinned images<br>Fictional studio notes</p>
+  </div>
+</aside>
+<main>
+  <div class="top">
+    <div class="kicker"><span id="position"></span><span id="tag"></span></div>
+    <div class="info"><span>Recorded searches · Offline</span><button type="button" class="guide-button" id="help">Reading guide</button></div>
+  </div>
+  <h1 id="headline"></h1>
+  <p id="insight"></p>
+  <section id="queries" aria-label="Original and recommended queries">
+    <button type="button" id="original" class="choice"></button>
+    <div id="best"></div>
+  </section>
+  <div class="probes">
+    <span class="kicker" id="span-label">Try a span</span>
+    <div id="variants" role="group" aria-labelledby="span-label"></div>
+    <code id="current"></code>
+  </div>
+  <section aria-labelledby="ranks">
+    <div class="heading">
+      <h2 id="ranks">Ranked results</h2>
+      <p>Expected text &nbsp;<span id="expect"></span></p>
+    </div>
+    <div class="compare">
+      <article id="before" class="evidence" aria-label="Before"></article>
+      <article id="after" class="evidence" aria-label="After"></article>
+    </div>
+  </section>
+  <details id="proof">
+    <summary>Inspect both receipts<span id="receipt-count"></span></summary>
+    <p>Each index points to a verified bundle in the zero-based evidence.json array. Run these commands from the installed repository to extract and check it. The export refuses to overwrite an existing file.</p>
+    <div id="receipts"></div>
+  </details>
+  <footer>Offline snapshot of recorded Knolo MCP searches. To repeat them locally, run <code>npm run replay</code> in the installed repository.</footer>
+  <p role="status" id="announce"></p>
+  <noscript>Enable local JavaScript to view the recorded queries, or use the command-line replay.</noscript>
+</main>
+<dialog id="guide" aria-labelledby="guide-title">
+  <div class="row"><h2 id="guide-title">Reading the casebook</h2><button type="button" id="close">Close</button></div>
+  <p><strong>First, compare the pins.</strong> Two editions contain the same fictional studio with different notes. Each query ran against both. The expected text is a separate test condition and never goes into the search.</p>
+  <p><strong>Follow the terms.</strong> <code>match = all</code> describes the engine’s planned terms. A <span class="lost">strike</span> marks original words absent from a plan. Green text in a card marks the expected literal.</p>
+  <p><strong>Try a span.</strong> Each button is a recorded query. A tall bar marks a word inside quotation marks. The first button uses no quotes. Pale green buttons pass on both pins. Dark green marks the selection.</p>
+  <p><strong>What passes?</strong> The plan retains all distinct words, the match mode is <code>all</code>, and exactly one authorized hit at limit 8 contains the expected text. Both pins must pass. Equal shortest spans are all kept.</p>
+  <p><strong>Inspect the receipts.</strong> The generator replayed the saved bundles against the pinned images. Receipts establish what was returned. The expected text is a test author’s choice.</p>
+</dialog>
+<script type="application/json" id="snapshot">{"report":[{"id":"rack","query":"studio B rack 27","expect":"Pull the lilac cloth.","action":"QUOTE","best":[9],"trials":[{"query":"studio B rack 27","before":{"terms":["studio","rack"],"match":"all","lost":["b","27"],"issues":["dropped"],"wanted":[0],"objects":["sha256-5019a51dc1ce0ab6a4209a74f4839774db698a5893749a15cab76c7e52979e9a"],"planRoot":"sha256-490876ecc6cf4a42a4883908b5080512566b4aeb3eb48566ddf769b83b88fb3b","resultRoot":"sha256-70dfa3b07f89b34da7e67c4c4dbf291e27b0609bada59a466b24226000465847","index":0,"receiptId":"qr_81f9a8261de1436e9cefc609"},"after":{"terms":["studio","rack"],"match":"all","lost":["b","27"],"issues":["ambiguous","dropped"],"wanted":[1],"objects":["sha256-211bcf1e879fcc327f1977e213a99846bb5e3095d5e85af14d92250dca751078","sha256-5019a51dc1ce0ab6a4209a74f4839774db698a5893749a15cab76c7e52979e9a","sha256-fc68492f48089596ae1ca9133357393e89d4b333007a143e095787bdfb4c453d"],"planRoot":"sha256-490876ecc6cf4a42a4883908b5080512566b4aeb3eb48566ddf769b83b88fb3b","resultRoot":"sha256-86e7db83c5a23d50083cfef44aafef4b436c9d5c8fabbb26aff2e5d309a7f2eb","index":1,"receiptId":"qr_3bd9879422f84932a23b318f"},"start":0,"width":0},{"query":"\"studio\" B rack 27","before":{"terms":["\"studio\"","rack"],"match":"all","lost":["b","27"],"issues":["dropped"],"wanted":[0],"objects":["sha256-5019a51dc1ce0ab6a4209a74f4839774db698a5893749a15cab76c7e52979e9a"],"planRoot":"sha256-dec3e22b5513b730d579fe633ceb0d540709933c8e36595718dd658583679cad","resultRoot":"sha256-07ed318b525c81d8d5c8738a3f70d28407f7f6917104162144deb7b7f7d31411","index":2,"receiptId":"qr_461c938375fd4d56af56ba76"},"after":{"terms":["\"studio\"","rack"],"match":"all","lost":["b","27"],"issues":["ambiguous","dropped"],"wanted":[1],"objects":["sha256-211bcf1e879fcc327f1977e213a99846bb5e3095d5e85af14d92250dca751078","sha256-5019a51dc1ce0ab6a4209a74f4839774db698a5893749a15cab76c7e52979e9a","sha256-fc68492f48089596ae1ca9133357393e89d4b333007a143e095787bdfb4c453d"],"planRoot":"sha256-dec3e22b5513b730d579fe633ceb0d540709933c8e36595718dd658583679cad","resultRoot":"sha256-4b03a677f4ac5633f12c3cebcfb1d368b2c4d20674ce4ecfdfb95d48ee372728","index":3,"receiptId":"qr_4c271a05e37945ce8daaea9d"},"start":0,"width":1},{"query":"studio \"B\" rack 27","before":{"terms":["studio","\"b\"","rack"],"match":"all","lost":["27"],"issues":["dropped"],"wanted":[0],"objects":["sha256-5019a51dc1ce0ab6a4209a74f4839774db698a5893749a15cab76c7e52979e9a"],"planRoot":"sha256-27eb3f03474240e783eac982b6400d7703cef68174fd4df36e51823844988c71","resultRoot":"sha256-80346e771b0929dd8e18f1bd662da48ba12af8ca2e49bc3f9382f9b979911fa5","index":4,"receiptId":"qr_9fc2f454846349699a26ca02"},"after":{"terms":["studio","\"b\"","rack"],"match":"all","lost":["27"],"issues":["ambiguous","dropped"],"wanted":[1],"objects":["sha256-211bcf1e879fcc327f1977e213a99846bb5e3095d5e85af14d92250dca751078","sha256-5019a51dc1ce0ab6a4209a74f4839774db698a5893749a15cab76c7e52979e9a"],"planRoot":"sha256-27eb3f03474240e783eac982b6400d7703cef68174fd4df36e51823844988c71","resultRoot":"sha256-7ac95c7f4eaf8ca8732e5127c27a486bea985e91fc8eda80e40d8037b2043943","index":5,"receiptId":"qr_70070568ba794b22a7cf981c"},"start":1,"width":1},{"query":"studio B \"rack\" 27","before":{"terms":["studio","\"rack\""],"match":"all","lost":["b","27"],"issues":["dropped"],"wanted":[0],"objects":["sha256-5019a51dc1ce0ab6a4209a74f4839774db698a5893749a15cab76c7e52979e9a"],"planRoot":"sha256-744ea928647c8b2a509991030fedeec166b25a3bd58debb04c6f46a62150b218","resultRoot":"sha256-23fb07e8b69913dc9f8889af1e8cf5099ddab82e2f9db8f5a447c2a370d3d224","index":6,"receiptId":"qr_33d2029d37884fd2bdb999c2"},"after":{"terms":["studio","\"rack\""],"match":"all","lost":["b","27"],"issues":["ambiguous","dropped"],"wanted":[1],"objects":["sha256-211bcf1e879fcc327f1977e213a99846bb5e3095d5e85af14d92250dca751078","sha256-5019a51dc1ce0ab6a4209a74f4839774db698a5893749a15cab76c7e52979e9a","sha256-fc68492f48089596ae1ca9133357393e89d4b333007a143e095787bdfb4c453d"],"planRoot":"sha256-744ea928647c8b2a509991030fedeec166b25a3bd58debb04c6f46a62150b218","resultRoot":"sha256-1478b53312ae872be0f7611bc91d00d881d1b889763501709b0e63ac15e379fc","index":7,"receiptId":"qr_fc4f18374e5545f987ad335f"},"start":2,"width":1},{"query":"studio B rack \"27\"","before":{"terms":["studio","rack","\"27\""],"match":"all","lost":["b"],"issues":["dropped"],"wanted":[0],"objects":["sha256-5019a51dc1ce0ab6a4209a74f4839774db698a5893749a15cab76c7e52979e9a"],"planRoot":"sha256-786c717eac703afb9f58978084ffef16e1fded0485232055299e002fa27d3d8d","resultRoot":"sha256-b05d2819fb7c7579a131d9e01398f63efeed078ebbbbd9a56386509d875d7288","index":8,"receiptId":"qr_3f0751549c8e4717ad3df37f"},"after":{"terms":["studio","rack","\"27\""],"match":"all","lost":["b"],"issues":["ambiguous","dropped"],"wanted":[0],"objects":["sha256-5019a51dc1ce0ab6a4209a74f4839774db698a5893749a15cab76c7e52979e9a","sha256-fc68492f48089596ae1ca9133357393e89d4b333007a143e095787bdfb4c453d"],"planRoot":"sha256-786c717eac703afb9f58978084ffef16e1fded0485232055299e002fa27d3d8d","resultRoot":"sha256-2713db76b9d2c789eb1fbdffefe6d6d24d9f2d9752554aa07005c1b90d6ac56f","index":9,"receiptId":"qr_877bea69f9eb4520905a8864"},"start":3,"width":1},{"query":"\"studio B\" rack 27","before":{"terms":["\"studio b\"","rack"],"match":"all","lost":["27"],"issues":["dropped"],"wanted":[0],"objects":["sha256-5019a51dc1ce0ab6a4209a74f4839774db698a5893749a15cab76c7e52979e9a"],"planRoot":"sha256-a1c2c6f396cbef19376c20c5d1e41d2c9c7efeddd9ca2c35f0fc246030c97e87","resultRoot":"sha256-f843bacf5ec70c3257071b22a7e764310961a551670b7fe0ec27f6d6b76c223b","index":10,"receiptId":"qr_8be26b9ee5fe40778f090661"},"after":{"terms":["\"studio b\"","rack"],"match":"all","lost":["27"],"issues":["ambiguous","dropped"],"wanted":[1],"objects":["sha256-211bcf1e879fcc327f1977e213a99846bb5e3095d5e85af14d92250dca751078","sha256-5019a51dc1ce0ab6a4209a74f4839774db698a5893749a15cab76c7e52979e9a"],"planRoot":"sha256-a1c2c6f396cbef19376c20c5d1e41d2c9c7efeddd9ca2c35f0fc246030c97e87","resultRoot":"sha256-37cf70c02a2568090899024995172ee8f698df26e6bcbcac3ade5dc9ae22f421","index":11,"receiptId":"qr_18c2f2baf6db4aa8814231a8"},"start":0,"width":2},{"query":"studio \"B rack\" 27","before":{"terms":["studio","\"b rack\""],"match":"all","lost":["27"],"issues":["dropped"],"wanted":[0],"objects":["sha256-5019a51dc1ce0ab6a4209a74f4839774db698a5893749a15cab76c7e52979e9a"],"planRoot":"sha256-9ead899a3868e0dbeeedd06a88b3f36071fc6d4a1047250a7ab493904efd1bdd","resultRoot":"sha256-1fc02d18bfc68c5c4e9bd999cce4a673f1b78cc33449ca0e59fdebb7c42dd991","index":12,"receiptId":"qr_f6f85d0e004041ee86fc227d"},"after":{"terms":["studio","\"b rack\""],"match":"all","lost":["27"],"issues":["ambiguous","dropped"],"wanted":[1],"objects":["sha256-211bcf1e879fcc327f1977e213a99846bb5e3095d5e85af14d92250dca751078","sha256-5019a51dc1ce0ab6a4209a74f4839774db698a5893749a15cab76c7e52979e9a"],"planRoot":"sha256-9ead899a3868e0dbeeedd06a88b3f36071fc6d4a1047250a7ab493904efd1bdd","resultRoot":"sha256-4145f5d97f9933faefb08d393bed876f23f5ff7093b85eb203dec604b353eaa7","index":13,"receiptId":"qr_4eea0cea5c4444ba9e511218"},"start":1,"width":2},{"query":"studio B \"rack 27\"","before":{"terms":["studio","\"rack 27\""],"match":"all","lost":["b"],"issues":["dropped"],"wanted":[0],"objects":["sha256-5019a51dc1ce0ab6a4209a74f4839774db698a5893749a15cab76c7e52979e9a"],"planRoot":"sha256-bb9f24f25357ac6041285ec7ec4704f6ddc5b03eb704ab924ba69b564ef9a966","resultRoot":"sha256-61dfdd5eded84d0f729076fdf30c883072722d1b41f6e316682857280a0a81b3","index":14,"receiptId":"qr_aacf4cff0f204b78967c83e7"},"after":{"terms":["studio","\"rack 27\""],"match":"all","lost":["b"],"issues":["ambiguous","dropped"],"wanted":[0],"objects":["sha256-5019a51dc1ce0ab6a4209a74f4839774db698a5893749a15cab76c7e52979e9a","sha256-fc68492f48089596ae1ca9133357393e89d4b333007a143e095787bdfb4c453d"],"planRoot":"sha256-bb9f24f25357ac6041285ec7ec4704f6ddc5b03eb704ab924ba69b564ef9a966","resultRoot":"sha256-2a2cd62c93f158ed5e0ce111533412aa03b5be7ee6512d3e9751d68f2fe7486e","index":15,"receiptId":"qr_60b5dbb0a6bf44a88f1fb4ca"},"start":2,"width":2},{"query":"\"studio B rack\" 27","before":{"terms":["\"studio b rack\""],"match":"all","lost":["27"],"issues":["dropped"],"wanted":[0],"objects":["sha256-5019a51dc1ce0ab6a4209a74f4839774db698a5893749a15cab76c7e52979e9a"],"planRoot":"sha256-220a6b6026de44896d2256c89be3bbc00e29698d5bd739ef6bdc7f5a40db68bc","resultRoot":"sha256-734c626004f8d47e7fb9741a937e8afbab76082873e95d5e5b29a7fe5f910603","index":16,"receiptId":"qr_ee56686e635c4c7cb69c3ef3"},"after":{"terms":["\"studio b rack\""],"match":"all","lost":["27"],"issues":["ambiguous","dropped"],"wanted":[1],"objects":["sha256-211bcf1e879fcc327f1977e213a99846bb5e3095d5e85af14d92250dca751078","sha256-5019a51dc1ce0ab6a4209a74f4839774db698a5893749a15cab76c7e52979e9a"],"planRoot":"sha256-220a6b6026de44896d2256c89be3bbc00e29698d5bd739ef6bdc7f5a40db68bc","resultRoot":"sha256-61ffd909c23354b1c769f6b538f1e50d6cd357252ca5c5bcd71a6742a72a68d1","index":17,"receiptId":"qr_d93fa6403964498bbcf91bfa"},"start":0,"width":3},{"query":"studio \"B rack 27\"","before":{"terms":["studio","\"b rack 27\""],"match":"all","lost":[],"issues":[],"wanted":[0],"objects":["sha256-5019a51dc1ce0ab6a4209a74f4839774db698a5893749a15cab76c7e52979e9a"],"planRoot":"sha256-3ad085f987d256064502bed2a5f0bdf24c54d2dda61e20ad76e5f256d883b4cb","resultRoot":"sha256-9928ca39fa8d953268b0c2a1abca88d5713d147beb338c8bb7618e5155aca2f0","index":18,"receiptId":"qr_903d7efb930c4835ad779c70"},"after":{"terms":["studio","\"b rack 27\""],"match":"all","lost":[],"issues":[],"wanted":[0],"objects":["sha256-5019a51dc1ce0ab6a4209a74f4839774db698a5893749a15cab76c7e52979e9a"],"planRoot":"sha256-3ad085f987d256064502bed2a5f0bdf24c54d2dda61e20ad76e5f256d883b4cb","resultRoot":"sha256-bf261b1d5b241bdaacc40746918cbc9dafbd53f0835b95b615baf308357e6425","index":19,"receiptId":"qr_87944a5c6a9b402ebdf75c5a"},"start":1,"width":3},{"query":"\"studio B rack 27\"","before":{"terms":["\"studio b rack 27\""],"match":"all","lost":[],"issues":[],"wanted":[0],"objects":["sha256-5019a51dc1ce0ab6a4209a74f4839774db698a5893749a15cab76c7e52979e9a"],"planRoot":"sha256-ecf7606ec689741e538b7987214c6d75cb242d6ed7574f1307809b5453c0a603","resultRoot":"sha256-5d78eca1fe5e6f0ccf520c263f3cd025260edc62b51dade4dee9e0337e29ee24","index":20,"receiptId":"qr_7c77a11bf78e42d791c4afb6"},"after":{"terms":["\"studio b rack 27\""],"match":"all","lost":[],"issues":[],"wanted":[0],"objects":["sha256-5019a51dc1ce0ab6a4209a74f4839774db698a5893749a15cab76c7e52979e9a"],"planRoot":"sha256-ecf7606ec689741e538b7987214c6d75cb242d6ed7574f1307809b5453c0a603","resultRoot":"sha256-0dd6b8f45900b0e30140262fb6ef4db934c0f65f0cccd9546b29b96d2aaed478","index":21,"receiptId":"qr_745f1f7187a848bab92b702c"},"start":0,"width":4}]},{"id":"bin","query":"bin A2","expect":"Take two brass hinges.","action":"QUOTE","best":[2],"trials":[{"query":"bin A2","before":{"terms":["bin"],"match":"all","lost":["a2"],"issues":["dropped"],"wanted":[0],"objects":["sha256-0cae2b1107bfdf68ca4f0abc30b388bc5bf4c50f1ebaa6a65506a48bbf168c22"],"planRoot":"sha256-9f67f460068054e60cde251241735ad9eb7740c4c2bf5cf5fcd292b89f75ba1c","resultRoot":"sha256-873ea6b1325631cb5ac35c3c9362190d4e55bd0cf515be487db03c33c5a68664","index":22,"receiptId":"qr_2fdbe8a437bc4a429e67304d"},"after":{"terms":["bin"],"match":"all","lost":["a2"],"issues":["ambiguous","dropped"],"wanted":[0],"objects":["sha256-0cae2b1107bfdf68ca4f0abc30b388bc5bf4c50f1ebaa6a65506a48bbf168c22","sha256-23f2c68ab8e9a3e6af84edf6ad9dd9f9685a0d7910e63c4e3edb9fed58020e9e"],"planRoot":"sha256-9f67f460068054e60cde251241735ad9eb7740c4c2bf5cf5fcd292b89f75ba1c","resultRoot":"sha256-b89d44aa9a68b0378426dd6f7faa15ccc70d239c68ecbebef1c3cca718e8ed36","index":23,"receiptId":"qr_3b078e93f613431d837f59b1"},"start":0,"width":0},{"query":"\"bin\" A2","before":{"terms":["\"bin\""],"match":"all","lost":["a2"],"issues":["dropped"],"wanted":[0],"objects":["sha256-0cae2b1107bfdf68ca4f0abc30b388bc5bf4c50f1ebaa6a65506a48bbf168c22"],"planRoot":"sha256-b4a4100919d4b928363f3630adb5e11bb348e6ee5bb1845afbf854f6d4a0f240","resultRoot":"sha256-7ea7537ce5da22241565a1a6100d055a2a081a7976b68df62d9d1e408c9ec2ed","index":24,"receiptId":"qr_4e2d3a83de474ebdac6ea1c5"},"after":{"terms":["\"bin\""],"match":"all","lost":["a2"],"issues":["ambiguous","dropped"],"wanted":[0],"objects":["sha256-0cae2b1107bfdf68ca4f0abc30b388bc5bf4c50f1ebaa6a65506a48bbf168c22","sha256-23f2c68ab8e9a3e6af84edf6ad9dd9f9685a0d7910e63c4e3edb9fed58020e9e"],"planRoot":"sha256-b4a4100919d4b928363f3630adb5e11bb348e6ee5bb1845afbf854f6d4a0f240","resultRoot":"sha256-6a26c176ac02cd1729e096f3ceacf808da474a2385524e8f0230cede5bdb04e8","index":25,"receiptId":"qr_c069becbdbcb4d28ab1caffa"},"start":0,"width":1},{"query":"bin \"A2\"","before":{"terms":["bin","\"a2\""],"match":"all","lost":[],"issues":[],"wanted":[0],"objects":["sha256-0cae2b1107bfdf68ca4f0abc30b388bc5bf4c50f1ebaa6a65506a48bbf168c22"],"planRoot":"sha256-0aedf5f07c2388a573c022fedffe87e73ed943d5e2491c5964d24df3450d087d","resultRoot":"sha256-710cfe50f3efd48551bad8787992c13000060ccd07c5a248673005504f67b033","index":26,"receiptId":"qr_fb22516f10f043b5b74fe46d"},"after":{"terms":["bin","\"a2\""],"match":"all","lost":[],"issues":[],"wanted":[0],"objects":["sha256-0cae2b1107bfdf68ca4f0abc30b388bc5bf4c50f1ebaa6a65506a48bbf168c22"],"planRoot":"sha256-0aedf5f07c2388a573c022fedffe87e73ed943d5e2491c5964d24df3450d087d","resultRoot":"sha256-879315abd5ed6214a4be788a822f7792324989cd05bad7f7bb27537e9947a44a","index":27,"receiptId":"qr_07e43aecdff64c25abbdb123"},"start":1,"width":1},{"query":"\"bin A2\"","before":{"terms":["\"bin a2\""],"match":"all","lost":[],"issues":[],"wanted":[0],"objects":["sha256-0cae2b1107bfdf68ca4f0abc30b388bc5bf4c50f1ebaa6a65506a48bbf168c22"],"planRoot":"sha256-b5a319248dd153c23fa910b419d703e97815a4d893c80a6f3024532462df43f4","resultRoot":"sha256-272c46bbe8cddbf7756e813a535044b9d053c26801472393fee0fc9d6b98ff5a","index":28,"receiptId":"qr_1d12b814b6124de9bc024957"},"after":{"terms":["\"bin a2\""],"match":"all","lost":[],"issues":[],"wanted":[0],"objects":["sha256-0cae2b1107bfdf68ca4f0abc30b388bc5bf4c50f1ebaa6a65506a48bbf168c22"],"planRoot":"sha256-b5a319248dd153c23fa910b419d703e97815a4d893c80a6f3024532462df43f4","resultRoot":"sha256-1672135b7c8115b58dc6f1c2862ef0451736e5cb42daaf89ed90981ad7343eff","index":29,"receiptId":"qr_8f1f4f7f29094b6f9686c1e3"},"start":0,"width":2}]},{"id":"screen","query":"folding silk screen","expect":"Use the ash frame.","action":"QUOTE","best":[6],"trials":[{"query":"folding silk screen","before":{"terms":["folding","silk","screen"],"match":"all","lost":[],"issues":["ambiguous"],"wanted":[0],"objects":["sha256-942b46a9f2eb9e59a4a5de49f25121f8149b6d6730920aac0f5610abffcf14c7","sha256-5d29740970e416e15e235457a1a662f8ea8ea9c81e36009507b6eb798d5db711"],"planRoot":"sha256-2f76eb6ba77153e0c295d5edd90c07ed74f2034df6c991ac01a3f9629560f283","resultRoot":"sha256-d4e27f90df73db963d9757ef147192661a5019d5d6228ae37bf79e2ae7608926","index":30,"receiptId":"qr_27d2d618b3204dbda47b3424"},"after":{"terms":["folding","silk","screen"],"match":"all","lost":[],"issues":["ambiguous"],"wanted":[0],"objects":["sha256-942b46a9f2eb9e59a4a5de49f25121f8149b6d6730920aac0f5610abffcf14c7","sha256-e17215b8e2e82c55931e1672e402da77512da2bea9fff63e99a1d7ed71a26a77"],"planRoot":"sha256-2f76eb6ba77153e0c295d5edd90c07ed74f2034df6c991ac01a3f9629560f283","resultRoot":"sha256-3e92af3f065a0b7fac20fda24d52a324e6c455b798a4fb85a9b93e01b16555b5","index":31,"receiptId":"qr_845aaea2efa14df7a187cd1c"},"start":0,"width":0},{"query":"\"folding\" silk screen","before":{"terms":["\"folding\"","silk","screen"],"match":"all","lost":[],"issues":["ambiguous"],"wanted":[0],"objects":["sha256-942b46a9f2eb9e59a4a5de49f25121f8149b6d6730920aac0f5610abffcf14c7","sha256-5d29740970e416e15e235457a1a662f8ea8ea9c81e36009507b6eb798d5db711"],"planRoot":"sha256-a54b9be52a7f1ed9d144fb8564aa869269e75ed51592e53022866337b92724b9","resultRoot":"sha256-706945fa2fc777b812840118dbb30b9d08c3a00d7f9bbafc6ceabda7b225bab6","index":32,"receiptId":"qr_33edcea600e94cb692614fa7"},"after":{"terms":["\"folding\"","silk","screen"],"match":"all","lost":[],"issues":["ambiguous"],"wanted":[0],"objects":["sha256-942b46a9f2eb9e59a4a5de49f25121f8149b6d6730920aac0f5610abffcf14c7","sha256-e17215b8e2e82c55931e1672e402da77512da2bea9fff63e99a1d7ed71a26a77"],"planRoot":"sha256-a54b9be52a7f1ed9d144fb8564aa869269e75ed51592e53022866337b92724b9","resultRoot":"sha256-31d59494216b8dc9719a7e3dcb335cbb35a82bd14f2dba0cd46d29a81dcdf843","index":33,"receiptId":"qr_1062907fa7094b64b3c1ae9a"},"start":0,"width":1},{"query":"folding \"silk\" screen","before":{"terms":["folding","\"silk\"","screen"],"match":"all","lost":[],"issues":["ambiguous"],"wanted":[0],"objects":["sha256-942b46a9f2eb9e59a4a5de49f25121f8149b6d6730920aac0f5610abffcf14c7","sha256-5d29740970e416e15e235457a1a662f8ea8ea9c81e36009507b6eb798d5db711"],"planRoot":"sha256-3f6f0fd0f7fe5b1b4317dd9258bc7b9986241c65da898b183ebb0a56c7e0821a","resultRoot":"sha256-2a522206b0b1ed2bb51adafe5ccf663d03319a8b3b7559f2f63aca24ed3038a8","index":34,"receiptId":"qr_3e7528227ae54600a4ca038f"},"after":{"terms":["folding","\"silk\"","screen"],"match":"all","lost":[],"issues":["ambiguous"],"wanted":[0],"objects":["sha256-942b46a9f2eb9e59a4a5de49f25121f8149b6d6730920aac0f5610abffcf14c7","sha256-e17215b8e2e82c55931e1672e402da77512da2bea9fff63e99a1d7ed71a26a77"],"planRoot":"sha256-3f6f0fd0f7fe5b1b4317dd9258bc7b9986241c65da898b183ebb0a56c7e0821a","resultRoot":"sha256-8698160bf292d1ad365e9cab6522f149fc9c093c3012335783e2ffb574a270d1","index":35,"receiptId":"qr_5c3f1b13ef284fdaaa4dbb54"},"start":1,"width":1},{"query":"folding silk \"screen\"","before":{"terms":["folding","silk","\"screen\""],"match":"all","lost":[],"issues":["ambiguous"],"wanted":[0],"objects":["sha256-942b46a9f2eb9e59a4a5de49f25121f8149b6d6730920aac0f5610abffcf14c7","sha256-5d29740970e416e15e235457a1a662f8ea8ea9c81e36009507b6eb798d5db711"],"planRoot":"sha256-fb40f62fe36de98d4774f4aef004ccd0af914d70a0aab1619e543522d6754d2a","resultRoot":"sha256-d99e98d8bf45f26941ca16d63158379e2c37cdbcf19a789856254a8c3d833efd","index":36,"receiptId":"qr_17ec1c9f8ed04962a3aceb1d"},"after":{"terms":["folding","silk","\"screen\""],"match":"all","lost":[],"issues":["ambiguous"],"wanted":[0],"objects":["sha256-942b46a9f2eb9e59a4a5de49f25121f8149b6d6730920aac0f5610abffcf14c7","sha256-e17215b8e2e82c55931e1672e402da77512da2bea9fff63e99a1d7ed71a26a77"],"planRoot":"sha256-fb40f62fe36de98d4774f4aef004ccd0af914d70a0aab1619e543522d6754d2a","resultRoot":"sha256-3248fbd981d6957dc73a4ea5429e7adfac60bec8065548e04dbbf9f28c35ef5a","index":37,"receiptId":"qr_a2000df9548544d7b641c43e"},"start":2,"width":1},{"query":"\"folding silk\" screen","before":{"terms":["\"folding silk\"","screen"],"match":"all","lost":[],"issues":[],"wanted":[0],"objects":["sha256-942b46a9f2eb9e59a4a5de49f25121f8149b6d6730920aac0f5610abffcf14c7"],"planRoot":"sha256-ed40eab01465c139044243e892df59b95deb34e0e57da77bd2383bbbc2df4ba2","resultRoot":"sha256-b52de183b630998d78de0e5f18a335e6226ea4c13bef879d585f270e983806e9","index":38,"receiptId":"qr_99415dcfe439464b86ee52c4"},"after":{"terms":["\"folding silk\"","screen"],"match":"all","lost":[],"issues":["ambiguous"],"wanted":[0],"objects":["sha256-942b46a9f2eb9e59a4a5de49f25121f8149b6d6730920aac0f5610abffcf14c7","sha256-e17215b8e2e82c55931e1672e402da77512da2bea9fff63e99a1d7ed71a26a77"],"planRoot":"sha256-ed40eab01465c139044243e892df59b95deb34e0e57da77bd2383bbbc2df4ba2","resultRoot":"sha256-3f294c661e2337dcdfde303b725bdeaa9d3c52cd994679c0c75480576f4e17ba","index":39,"receiptId":"qr_8d03748efe0346d785d7fda8"},"start":0,"width":2},{"query":"folding \"silk screen\"","before":{"terms":["folding","\"silk screen\""],"match":"all","lost":[],"issues":["ambiguous"],"wanted":[1],"objects":["sha256-5d29740970e416e15e235457a1a662f8ea8ea9c81e36009507b6eb798d5db711","sha256-942b46a9f2eb9e59a4a5de49f25121f8149b6d6730920aac0f5610abffcf14c7"],"planRoot":"sha256-d059171449640e8fec61fb9f63f299ae9582e2d76bdd7531fe6686c02defbe09","resultRoot":"sha256-cd785842788f72fcc1ae9239749654246674c7478201b4e7dd2b72743d648259","index":40,"receiptId":"qr_e6a733a10fe646419e5cb9c2"},"after":{"terms":["folding","\"silk screen\""],"match":"all","lost":[],"issues":[],"wanted":[0],"objects":["sha256-942b46a9f2eb9e59a4a5de49f25121f8149b6d6730920aac0f5610abffcf14c7"],"planRoot":"sha256-d059171449640e8fec61fb9f63f299ae9582e2d76bdd7531fe6686c02defbe09","resultRoot":"sha256-1f104e4c5f206281facf09b43c2670c36edec5077c1f8240db9f81d0d0ade153","index":41,"receiptId":"qr_353575e5438442f6bdad77a5"},"start":1,"width":2},{"query":"\"folding silk screen\"","before":{"terms":["\"folding silk screen\""],"match":"all","lost":[],"issues":[],"wanted":[0],"objects":["sha256-942b46a9f2eb9e59a4a5de49f25121f8149b6d6730920aac0f5610abffcf14c7"],"planRoot":"sha256-974704b5f254b993e7cbd6361720d34425a088fdebdff26ddf625923cac519ef","resultRoot":"sha256-097da9a5658a978a7d1695e0fcf3123b52fb8037354debd5a45ba165d7c0951c","index":42,"receiptId":"qr_16c6c3466b2642a6a69cb097"},"after":{"terms":["\"folding silk screen\""],"match":"all","lost":[],"issues":[],"wanted":[0],"objects":["sha256-942b46a9f2eb9e59a4a5de49f25121f8149b6d6730920aac0f5610abffcf14c7"],"planRoot":"sha256-974704b5f254b993e7cbd6361720d34425a088fdebdff26ddf625923cac519ef","resultRoot":"sha256-c3c92e2e0403700766b1174aaa86e3d02994d5d378996f25abb6faec70a519b0","index":43,"receiptId":"qr_cace507f8d054017902c1c91"},"start":0,"width":3}]},{"id":"booth","query":"展台 乙","expect":"取一盏白色台灯。","action":"QUOTE","best":[3],"trials":[{"query":"展台 乙","before":{"terms":[],"match":"none","lost":["展台","乙"],"issues":["empty","dropped"],"wanted":[],"objects":[],"planRoot":"sha256-bca321f72de1c1157a8557957933b750774243aa88ae14fcb20c493c101b0a19","resultRoot":"sha256-912484d27060d921a22973eeacf89637e76f0510469caf4674752e0a37a13727","index":44,"receiptId":"qr_b2cba437cc2740a1b4742745"},"after":{"terms":[],"match":"none","lost":["展台","乙"],"issues":["empty","dropped"],"wanted":[],"objects":[],"planRoot":"sha256-bca321f72de1c1157a8557957933b750774243aa88ae14fcb20c493c101b0a19","resultRoot":"sha256-6c777dfd7038109091aeed83c6c9a15a9658a8a4f7e88e099d54421b12b1bf7e","index":45,"receiptId":"qr_6a12c7ab8f6747e6a7301527"},"start":0,"width":0},{"query":"\"展台\" 乙","before":{"terms":["\"展台\""],"match":"all","lost":["乙"],"issues":["dropped"],"wanted":[0],"objects":["sha256-438563b7d05d2a0f74f14545a761d68a2ebd4a841a4ab11be25420b6bd451cd4"],"planRoot":"sha256-14b7a1a6ca5502535c5cf0904299a6b115d939db6d73bb70fbc52fba4be35fed","resultRoot":"sha256-1798281a8b8266e54d6e64537db41a31d4952cc11606be04772608ec34a17ac4","index":46,"receiptId":"qr_3b51e9570d2f46ba94414e12"},"after":{"terms":["\"展台\""],"match":"all","lost":["乙"],"issues":["ambiguous","dropped"],"wanted":[1],"objects":["sha256-41489270304440f32de74ce7a8f553c9082c12fb15869ed383516923e931ef59","sha256-438563b7d05d2a0f74f14545a761d68a2ebd4a841a4ab11be25420b6bd451cd4"],"planRoot":"sha256-14b7a1a6ca5502535c5cf0904299a6b115d939db6d73bb70fbc52fba4be35fed","resultRoot":"sha256-82463a6ef6da79cbe84096b5a299fa4aa58dd30a6dad0c55c64ea8f5a546514e","index":47,"receiptId":"qr_75249f9faef44fba901ab88b"},"start":0,"width":1},{"query":"展台 \"乙\"","before":{"terms":["\"乙\""],"match":"all","lost":["展台"],"issues":["dropped"],"wanted":[0],"objects":["sha256-438563b7d05d2a0f74f14545a761d68a2ebd4a841a4ab11be25420b6bd451cd4"],"planRoot":"sha256-ea231228bfcd97f2c5842fd9eff3c16eddc136f7499434ea009e1373e6279c02","resultRoot":"sha256-b18dd8484add75b45a94702dc0dd0a658aaadccb53e916a82f6690cc5d5ac7a2","index":48,"receiptId":"qr_51d4e42bdf284097b6d08220"},"after":{"terms":["\"乙\""],"match":"all","lost":["展台"],"issues":["dropped"],"wanted":[0],"objects":["sha256-438563b7d05d2a0f74f14545a761d68a2ebd4a841a4ab11be25420b6bd451cd4"],"planRoot":"sha256-ea231228bfcd97f2c5842fd9eff3c16eddc136f7499434ea009e1373e6279c02","resultRoot":"sha256-47a37e6150bdb75632790d73c7a4a3c0ddb9f9334af3871d482de076d9a59734","index":49,"receiptId":"qr_a5737034848a4a9788b740d8"},"start":1,"width":1},{"query":"\"展台 乙\"","before":{"terms":["\"展台 乙\""],"match":"all","lost":[],"issues":[],"wanted":[0],"objects":["sha256-438563b7d05d2a0f74f14545a761d68a2ebd4a841a4ab11be25420b6bd451cd4"],"planRoot":"sha256-55df6c11a0817dcb1ebb43f623d04c17d17e146e893f2e945bf5cb097712997f","resultRoot":"sha256-0cea5a1d54dde8bc398236a952a96c6234f4e9ff66b92e7391f0f7ce6b58df20","index":50,"receiptId":"qr_79ff236961954310ae9f3b56"},"after":{"terms":["\"展台 乙\""],"match":"all","lost":[],"issues":[],"wanted":[0],"objects":["sha256-438563b7d05d2a0f74f14545a761d68a2ebd4a841a4ab11be25420b6bd451cd4"],"planRoot":"sha256-55df6c11a0817dcb1ebb43f623d04c17d17e146e893f2e945bf5cb097712997f","resultRoot":"sha256-cfb16d5a45bd23c953636bb2ad6460f55f283f9d9e5e4278baed5832e58b29da","index":51,"receiptId":"qr_a59c251b4a2f4a069419f636"},"start":0,"width":2}]},{"id":"cover","query":"matte red cover","expect":"Get the satin sleeve.","action":"QUOTE","best":[4,5],"trials":[{"query":"matte red cover","before":{"terms":["matte","red","cover"],"match":"all","lost":[],"issues":[],"wanted":[0],"objects":["sha256-27b940d48912267144e35117911870d6b07c01d3ba6b286e8b58e9522c21fc1a"],"planRoot":"sha256-f9d474d7e7383c563a5666cea058a58fc9c5b4efcbdeaa3dff4b5d5eb7feb0c3","resultRoot":"sha256-e76d962beca5bc4cc4e8f60ff4be9083d4ef863d8b1921319341e64c7de61ddf","index":52,"receiptId":"qr_4771d1083845401da346c2fb"},"after":{"terms":["matte","red","cover"],"match":"all","lost":[],"issues":["ambiguous"],"wanted":[0],"objects":["sha256-27b940d48912267144e35117911870d6b07c01d3ba6b286e8b58e9522c21fc1a","sha256-2ff55b4d8772dabd467430d5e563362c7fdcbf70de909b9848528115f24b2da2"],"planRoot":"sha256-f9d474d7e7383c563a5666cea058a58fc9c5b4efcbdeaa3dff4b5d5eb7feb0c3","resultRoot":"sha256-0e978d8a05daafabd46c4afa45a755ae9c8dbaffbbf26a68a268bfce0912555d","index":53,"receiptId":"qr_3f3b82fe257c45e5bb04e741"},"start":0,"width":0},{"query":"\"matte\" red cover","before":{"terms":["\"matte\"","red","cover"],"match":"all","lost":[],"issues":[],"wanted":[0],"objects":["sha256-27b940d48912267144e35117911870d6b07c01d3ba6b286e8b58e9522c21fc1a"],"planRoot":"sha256-b558b9967b69234ae32bc062e106d0b314e5a899667573efefa7f70e9714a8e9","resultRoot":"sha256-5c9fab6f27619dc0a7c0b018eb38224fb7b7f780684ee872c2ecec7ac0c7d542","index":54,"receiptId":"qr_0d807b31bd2f49dcb3451cde"},"after":{"terms":["\"matte\"","red","cover"],"match":"all","lost":[],"issues":["ambiguous"],"wanted":[0],"objects":["sha256-27b940d48912267144e35117911870d6b07c01d3ba6b286e8b58e9522c21fc1a","sha256-2ff55b4d8772dabd467430d5e563362c7fdcbf70de909b9848528115f24b2da2"],"planRoot":"sha256-b558b9967b69234ae32bc062e106d0b314e5a899667573efefa7f70e9714a8e9","resultRoot":"sha256-6e7f74f5183c98d80e22479edc5d7f50907c869cfebc616f56112870a6df7973","index":55,"receiptId":"qr_b4b5adf8e1a74225a7e9ecc5"},"start":0,"width":1},{"query":"matte \"red\" cover","before":{"terms":["matte","\"red\"","cover"],"match":"all","lost":[],"issues":[],"wanted":[0],"objects":["sha256-27b940d48912267144e35117911870d6b07c01d3ba6b286e8b58e9522c21fc1a"],"planRoot":"sha256-8e407f75ec2e513cacffdc4c0fa516ec39ad69a3c85bf2041e92b7393676712b","resultRoot":"sha256-4a7c00a6323648fc4b2edc7ecb065dc9440008c0a07627ff438811ce815cf0f1","index":56,"receiptId":"qr_2856006e26a54b38b41db7cf"},"after":{"terms":["matte","\"red\"","cover"],"match":"all","lost":[],"issues":["ambiguous"],"wanted":[0],"objects":["sha256-27b940d48912267144e35117911870d6b07c01d3ba6b286e8b58e9522c21fc1a","sha256-2ff55b4d8772dabd467430d5e563362c7fdcbf70de909b9848528115f24b2da2"],"planRoot":"sha256-8e407f75ec2e513cacffdc4c0fa516ec39ad69a3c85bf2041e92b7393676712b","resultRoot":"sha256-3296fbb79fa86f0c72f77c5926eaea33ba4971b3ca7fd40b5c62e5bf108e0c86","index":57,"receiptId":"qr_18d23a8181784e14bc4bc979"},"start":1,"width":1},{"query":"matte red \"cover\"","before":{"terms":["matte","red","\"cover\""],"match":"all","lost":[],"issues":[],"wanted":[0],"objects":["sha256-27b940d48912267144e35117911870d6b07c01d3ba6b286e8b58e9522c21fc1a"],"planRoot":"sha256-1c70e88c5d83f1e154e4cc08b34ace033b5ab8eb25cbbc9054456eac178906a1","resultRoot":"sha256-93fd70b2b970a8c616201167e3e8edcfa3b4836c8cb3eab59053cd63dbf03e43","index":58,"receiptId":"qr_36bd7a120a2e43629c1a21e1"},"after":{"terms":["matte","red","\"cover\""],"match":"all","lost":[],"issues":["ambiguous"],"wanted":[0],"objects":["sha256-27b940d48912267144e35117911870d6b07c01d3ba6b286e8b58e9522c21fc1a","sha256-2ff55b4d8772dabd467430d5e563362c7fdcbf70de909b9848528115f24b2da2"],"planRoot":"sha256-1c70e88c5d83f1e154e4cc08b34ace033b5ab8eb25cbbc9054456eac178906a1","resultRoot":"sha256-76b637883da372a93a1a75d752bd745da82cf1f9b7b0e83e14bff8396b56bcc3","index":59,"receiptId":"qr_1a0f96294dcd49a19773b6d9"},"start":2,"width":1},{"query":"\"matte red\" cover","before":{"terms":["\"matte red\"","cover"],"match":"all","lost":[],"issues":[],"wanted":[0],"objects":["sha256-27b940d48912267144e35117911870d6b07c01d3ba6b286e8b58e9522c21fc1a"],"planRoot":"sha256-d62f353f7c845af5b73ae75c35e1811d3e5cb8c4574c836be04586cd579af45b","resultRoot":"sha256-dd696604fedc556fb82b0f11dd1f189e42a4474085a6ed82700f90ed3b7c8011","index":60,"receiptId":"qr_ea5cf1d5fc2744e3b7027ded"},"after":{"terms":["\"matte red\"","cover"],"match":"all","lost":[],"issues":[],"wanted":[0],"objects":["sha256-27b940d48912267144e35117911870d6b07c01d3ba6b286e8b58e9522c21fc1a"],"planRoot":"sha256-d62f353f7c845af5b73ae75c35e1811d3e5cb8c4574c836be04586cd579af45b","resultRoot":"sha256-b37f41aa43abb60c465cdc340a45227b93dc246acbbee4dd5a6c50bf988043ce","index":61,"receiptId":"qr_bdbe40a71111460cbacfeafe"},"start":0,"width":2},{"query":"matte \"red cover\"","before":{"terms":["matte","\"red cover\""],"match":"all","lost":[],"issues":[],"wanted":[0],"objects":["sha256-27b940d48912267144e35117911870d6b07c01d3ba6b286e8b58e9522c21fc1a"],"planRoot":"sha256-12aad402d7ccd5c2097f137b2ea95cecbc8d8fbe48877e6ba5720d0bfa29bcc9","resultRoot":"sha256-09c0646c1b730fee151be5518a42b9372d1d16ba0fb6a14be13c987b79a59b86","index":62,"receiptId":"qr_8055df911e984722a6f76265"},"after":{"terms":["matte","\"red cover\""],"match":"all","lost":[],"issues":[],"wanted":[0],"objects":["sha256-27b940d48912267144e35117911870d6b07c01d3ba6b286e8b58e9522c21fc1a"],"planRoot":"sha256-12aad402d7ccd5c2097f137b2ea95cecbc8d8fbe48877e6ba5720d0bfa29bcc9","resultRoot":"sha256-bd86e1a37a65e33cf191f735e6678d529a8f529caa867ccc6704455c8c1e281c","index":63,"receiptId":"qr_e61a15bd0a434a6ba838bd72"},"start":1,"width":2},{"query":"\"matte red cover\"","before":{"terms":["\"matte red cover\""],"match":"all","lost":[],"issues":[],"wanted":[0],"objects":["sha256-27b940d48912267144e35117911870d6b07c01d3ba6b286e8b58e9522c21fc1a"],"planRoot":"sha256-da687ee14916f7205d029285b23fadb4c59fe8caaf61b5b84e53d1dde1d2d8a7","resultRoot":"sha256-9fb311d721d369cfe99deea0ea0a7185be475d53bb1dc40e201ce604e08f6f37","index":64,"receiptId":"qr_00c9f1202d084591a9adc05e"},"after":{"terms":["\"matte red cover\""],"match":"all","lost":[],"issues":[],"wanted":[0],"objects":["sha256-27b940d48912267144e35117911870d6b07c01d3ba6b286e8b58e9522c21fc1a"],"planRoot":"sha256-da687ee14916f7205d029285b23fadb4c59fe8caaf61b5b84e53d1dde1d2d8a7","resultRoot":"sha256-18b984a035025fc2db15373882b618abafd82083a6d8839b08658777c7e3bc7f","index":65,"receiptId":"qr_270919f8d4174d5d8a5d9caf"},"start":0,"width":3}]},{"id":"shift","query":"trolley return","expect":"Leave it by the green desk.","action":"HOLD","best":[],"trials":[{"query":"trolley return","before":{"terms":["trolley","return"],"match":"all","lost":[],"issues":[],"wanted":[0],"objects":["sha256-1ae1502290afdf8ea48af403c1a1ecf3d38b70c7b6e65c465c71937a76b41848"],"planRoot":"sha256-f3813676433255152a027caf6d53bbda5c6b6c7b0d22b420b8522cac2d0921ec","resultRoot":"sha256-f4e9122e97510228aa8791bd5815b06d9bbd26150417ec2064c4e17e26da8d41","index":66,"receiptId":"qr_f1ff78f340b64af094ee12cd"},"after":{"terms":["trolley","return"],"match":"all","lost":[],"issues":["ambiguous"],"wanted":[0],"objects":["sha256-1ae1502290afdf8ea48af403c1a1ecf3d38b70c7b6e65c465c71937a76b41848","sha256-e18b262427f454e550e28045bf70cf6b8c4cb7c3c6fd0b6590ef49bf7d71ce66"],"planRoot":"sha256-f3813676433255152a027caf6d53bbda5c6b6c7b0d22b420b8522cac2d0921ec","resultRoot":"sha256-b6ad89e07bb454c4aa59f354b651cf7e5f2d3b059b6bf73bbce1f8f5429c82e2","index":67,"receiptId":"qr_128af57723d9495794a2a731"},"start":0,"width":0},{"query":"\"trolley\" return","before":{"terms":["\"trolley\"","return"],"match":"all","lost":[],"issues":[],"wanted":[0],"objects":["sha256-1ae1502290afdf8ea48af403c1a1ecf3d38b70c7b6e65c465c71937a76b41848"],"planRoot":"sha256-c0253af69a94d1bc9ece4b3804e20c65473b5a1c8ea065bed326398d6d4b90b4","resultRoot":"sha256-a32f03c67c605466b476d4185872a9cb65d6212da6ff87b814f89e60b2abd03a","index":68,"receiptId":"qr_f3652b9402634aa798200b70"},"after":{"terms":["\"trolley\"","return"],"match":"all","lost":[],"issues":["ambiguous"],"wanted":[0],"objects":["sha256-1ae1502290afdf8ea48af403c1a1ecf3d38b70c7b6e65c465c71937a76b41848","sha256-e18b262427f454e550e28045bf70cf6b8c4cb7c3c6fd0b6590ef49bf7d71ce66"],"planRoot":"sha256-c0253af69a94d1bc9ece4b3804e20c65473b5a1c8ea065bed326398d6d4b90b4","resultRoot":"sha256-20b5678e6cb468a7a7ff7182f133ab71cfb5fe90af99b1e440e3554f84f008eb","index":69,"receiptId":"qr_8a66b31e2d6b43fca3626bdc"},"start":0,"width":1},{"query":"trolley \"return\"","before":{"terms":["trolley","\"return\""],"match":"all","lost":[],"issues":[],"wanted":[0],"objects":["sha256-1ae1502290afdf8ea48af403c1a1ecf3d38b70c7b6e65c465c71937a76b41848"],"planRoot":"sha256-4ec343a7b7e015a750d4e03e98f9590e36c5e88bfbd303b578e028cec4389645","resultRoot":"sha256-3df4081ea3250f4a23061cbd87da25c6cc5b63631401afbf8be0fd81ad571607","index":70,"receiptId":"qr_72f898a0a9a64bbaa162a834"},"after":{"terms":["trolley","\"return\""],"match":"all","lost":[],"issues":["ambiguous"],"wanted":[0],"objects":["sha256-1ae1502290afdf8ea48af403c1a1ecf3d38b70c7b6e65c465c71937a76b41848","sha256-e18b262427f454e550e28045bf70cf6b8c4cb7c3c6fd0b6590ef49bf7d71ce66"],"planRoot":"sha256-4ec343a7b7e015a750d4e03e98f9590e36c5e88bfbd303b578e028cec4389645","resultRoot":"sha256-08194b982635fd3e6e051ff134ae7442619577e0d6bbca1d6f4f68f24c6471eb","index":71,"receiptId":"qr_dafd0af48d9e422eac8dbc27"},"start":1,"width":1},{"query":"\"trolley return\"","before":{"terms":["\"trolley return\""],"match":"all","lost":[],"issues":[],"wanted":[0],"objects":["sha256-1ae1502290afdf8ea48af403c1a1ecf3d38b70c7b6e65c465c71937a76b41848"],"planRoot":"sha256-295639bef3a111e08413668a71abd6f44b80c0d9ddb8dc1866688b30ba6057e4","resultRoot":"sha256-d5f77e8c6fa41685f5af9d94302e8a8ef0f3fedb7b881dc68f94562c710a1c60","index":72,"receiptId":"qr_91388d15821e45b99ded3844"},"after":{"terms":["\"trolley return\""],"match":"all","lost":[],"issues":["ambiguous"],"wanted":[0],"objects":["sha256-1ae1502290afdf8ea48af403c1a1ecf3d38b70c7b6e65c465c71937a76b41848","sha256-e18b262427f454e550e28045bf70cf6b8c4cb7c3c6fd0b6590ef49bf7d71ce66"],"planRoot":"sha256-295639bef3a111e08413668a71abd6f44b80c0d9ddb8dc1866688b30ba6057e4","resultRoot":"sha256-a8d463963cc6337e9229d79a46d33c02c55dec011d30745ff6f5dd1c9db43ddb","index":73,"receiptId":"qr_c5e5c9e855b0481198057fb6"},"start":0,"width":2}]},{"id":"changed","query":"badge printer","expect":"Load the mint roll.","action":"HOLD","best":[],"trials":[{"query":"badge printer","before":{"terms":["badge","printer"],"match":"all","lost":[],"issues":[],"wanted":[0],"objects":["sha256-9ddb2263867b2ea060ab3e7d2ff52b0f2cfcf0f885cdd3ea9532b77e2e1b83f9"],"planRoot":"sha256-022f0347178c922596cf401812b7782bd062abff4c765a669c8dc5f35e319bec","resultRoot":"sha256-ed322b2345ef630aa2dd60675e64b96e13405926c89ace51d16dac8e627ca6a4","index":74,"receiptId":"qr_3ede9cb324c44b2399aae324"},"after":{"terms":["badge","printer"],"match":"all","lost":[],"issues":["wrong"],"wanted":[],"objects":["sha256-2a9a5fc4ac0bf17bd228598ce40c2a07d71e691c84cb33875e67d253d22f7b20"],"planRoot":"sha256-022f0347178c922596cf401812b7782bd062abff4c765a669c8dc5f35e319bec","resultRoot":"sha256-dddf89f5a778495a564ee29c046c484f472f896cc9444c47023274aa3e1a4c93","index":75,"receiptId":"qr_2a0973d41ed24f45be7af770"},"start":0,"width":0},{"query":"\"badge\" printer","before":{"terms":["\"badge\"","printer"],"match":"all","lost":[],"issues":[],"wanted":[0],"objects":["sha256-9ddb2263867b2ea060ab3e7d2ff52b0f2cfcf0f885cdd3ea9532b77e2e1b83f9"],"planRoot":"sha256-ec62e20901d3665d3d959e3a9b531de8b0da18056e9d605c1299a8ed7c9cf783","resultRoot":"sha256-015dbaced5ead973eb1f3602cfe3e5dee4ed1cbd67b0a89b58af44ce3a480131","index":76,"receiptId":"qr_449949af667846a5aa339a03"},"after":{"terms":["\"badge\"","printer"],"match":"all","lost":[],"issues":["wrong"],"wanted":[],"objects":["sha256-2a9a5fc4ac0bf17bd228598ce40c2a07d71e691c84cb33875e67d253d22f7b20"],"planRoot":"sha256-ec62e20901d3665d3d959e3a9b531de8b0da18056e9d605c1299a8ed7c9cf783","resultRoot":"sha256-3b1a4588c09117c62be31e46ed6d2bc97677239240b5764b1e4cd2fad85763e1","index":77,"receiptId":"qr_5c9f7ad6e25b4a0684296e06"},"start":0,"width":1},{"query":"badge \"printer\"","before":{"terms":["badge","\"printer\""],"match":"all","lost":[],"issues":[],"wanted":[0],"objects":["sha256-9ddb2263867b2ea060ab3e7d2ff52b0f2cfcf0f885cdd3ea9532b77e2e1b83f9"],"planRoot":"sha256-df320807730a1c71f5593ea2722a4e4aa9c7a6e5ec927f40548df174c0267668","resultRoot":"sha256-473bdffcec510e7e16bc2bdfe8635874e9dd6ffbf01c927bc80629e7617daa23","index":78,"receiptId":"qr_93a962ddca0c4a558004fa0e"},"after":{"terms":["badge","\"printer\""],"match":"all","lost":[],"issues":["wrong"],"wanted":[],"objects":["sha256-2a9a5fc4ac0bf17bd228598ce40c2a07d71e691c84cb33875e67d253d22f7b20"],"planRoot":"sha256-df320807730a1c71f5593ea2722a4e4aa9c7a6e5ec927f40548df174c0267668","resultRoot":"sha256-a9191ae2053419789724f3ccb17acc3a1435176de7f52725222aa239a0ccc33b","index":79,"receiptId":"qr_4f4d5266d0cf4bef9174cbe3"},"start":1,"width":1},{"query":"\"badge printer\"","before":{"terms":["\"badge printer\""],"match":"all","lost":[],"issues":[],"wanted":[0],"objects":["sha256-9ddb2263867b2ea060ab3e7d2ff52b0f2cfcf0f885cdd3ea9532b77e2e1b83f9"],"planRoot":"sha256-bb119fd3d8a92b6a88a6dfd15d2b105e7c702f397c21ded8340a8facf769cd0b","resultRoot":"sha256-aa65468fb5411f31c500f7dd5ed22b12671b043385823a90ad4e55f5bec2ccea","index":80,"receiptId":"qr_f2109906f2a94db7a360cbcc"},"after":{"terms":["\"badge printer\""],"match":"all","lost":[],"issues":["wrong"],"wanted":[],"objects":["sha256-2a9a5fc4ac0bf17bd228598ce40c2a07d71e691c84cb33875e67d253d22f7b20"],"planRoot":"sha256-bb119fd3d8a92b6a88a6dfd15d2b105e7c702f397c21ded8340a8facf769cd0b","resultRoot":"sha256-3ac26642ab32c06d5fc3c18c315ad525d24da0cf9e330f8d00b2cf50a1c66d61","index":81,"receiptId":"qr_8f2a66c03d02475890ccd806"},"start":0,"width":2}]},{"id":"partial","query":"outdoor striped canopy","expect":"Use the tabletop stand.","action":"HOLD","best":[],"trials":[{"query":"outdoor striped canopy","before":{"terms":["outdoor","striped","canopy"],"match":"partial","lost":[],"issues":["partial"],"wanted":[0],"objects":["sha256-57967fea4e6918fc352941e0c6657514e4a18633e2635b2cf76b42bf9f2a467b"],"planRoot":"sha256-45408b9678c5f5b0f20302f8d90040f873aa102904f7ab414ca49513c960bf26","resultRoot":"sha256-dc32db64bf5d9a887ee87460a8d6990b9f2f2373b86772192d7b9bfe8896cfd5","index":82,"receiptId":"qr_c9c22c2322e5421a94fd716a"},"after":{"terms":["outdoor","striped","canopy"],"match":"partial","lost":[],"issues":["partial"],"wanted":[0],"objects":["sha256-57967fea4e6918fc352941e0c6657514e4a18633e2635b2cf76b42bf9f2a467b"],"planRoot":"sha256-45408b9678c5f5b0f20302f8d90040f873aa102904f7ab414ca49513c960bf26","resultRoot":"sha256-ad48f4cd0b1472875b451e7b5c86dde9dba048f4e0d2c73b03e0ac417eb1e6ce","index":83,"receiptId":"qr_c0d71353734a441782c6e803"},"start":0,"width":0},{"query":"\"outdoor\" striped canopy","before":{"terms":["\"outdoor\"","striped","canopy"],"match":"partial","lost":[],"issues":["partial"],"wanted":[0],"objects":["sha256-57967fea4e6918fc352941e0c6657514e4a18633e2635b2cf76b42bf9f2a467b"],"planRoot":"sha256-e2ee6987780ebc7e7362a738bf3d47b58171ff9d727fa2f30394763a26e03177","resultRoot":"sha256-3b77a344b9b2a9500d0c1ba757eac034ca8caf88023df3994b30b0a64be994f2","index":84,"receiptId":"qr_eaebfda8de1946a9b129b004"},"after":{"terms":["\"outdoor\"","striped","canopy"],"match":"partial","lost":[],"issues":["partial"],"wanted":[0],"objects":["sha256-57967fea4e6918fc352941e0c6657514e4a18633e2635b2cf76b42bf9f2a467b"],"planRoot":"sha256-e2ee6987780ebc7e7362a738bf3d47b58171ff9d727fa2f30394763a26e03177","resultRoot":"sha256-eac4a27139e00754b6a62d753393c6959e1a94934249b8a52e8fbf91c4d65012","index":85,"receiptId":"qr_bb1992bc52a44529b6bba7e0"},"start":0,"width":1},{"query":"outdoor \"striped\" canopy","before":{"terms":["outdoor","\"striped\"","canopy"],"match":"partial","lost":[],"issues":["partial"],"wanted":[0],"objects":["sha256-57967fea4e6918fc352941e0c6657514e4a18633e2635b2cf76b42bf9f2a467b"],"planRoot":"sha256-e0f6297b9b737dba058a467944e79b9bde61f55b560d162a59d3cab9d5192478","resultRoot":"sha256-eb34ea9c80cc2c9087004354270dfbb0f9c9554888ecf7d335c67512047546eb","index":86,"receiptId":"qr_efe4c2fb1f95422a8d9ae8e4"},"after":{"terms":["outdoor","\"striped\"","canopy"],"match":"partial","lost":[],"issues":["partial"],"wanted":[0],"objects":["sha256-57967fea4e6918fc352941e0c6657514e4a18633e2635b2cf76b42bf9f2a467b"],"planRoot":"sha256-e0f6297b9b737dba058a467944e79b9bde61f55b560d162a59d3cab9d5192478","resultRoot":"sha256-e2eda063ec741e97d933ae1f980021e41b6e65661594ac9ba6c9d5e17acd1f13","index":87,"receiptId":"qr_a39feb32e5614cf4a3089b96"},"start":1,"width":1},{"query":"outdoor striped \"canopy\"","before":{"terms":["outdoor","striped","\"canopy\""],"match":"partial","lost":[],"issues":["partial"],"wanted":[0],"objects":["sha256-57967fea4e6918fc352941e0c6657514e4a18633e2635b2cf76b42bf9f2a467b"],"planRoot":"sha256-5b084d7ba394829b0fb1234b9da5037cb2dab62cb0721cf9d9bd89db3be76ae3","resultRoot":"sha256-9c8995a4fe8bb0d70436ceac2ea0ae71a080e5a0b9eabab18f5218ad155bc126","index":88,"receiptId":"qr_dfff5dda77de43ba90bea802"},"after":{"terms":["outdoor","striped","\"canopy\""],"match":"partial","lost":[],"issues":["partial"],"wanted":[0],"objects":["sha256-57967fea4e6918fc352941e0c6657514e4a18633e2635b2cf76b42bf9f2a467b"],"planRoot":"sha256-5b084d7ba394829b0fb1234b9da5037cb2dab62cb0721cf9d9bd89db3be76ae3","resultRoot":"sha256-54758b69813f4afcb9ad4894d30960e07048c8995f0969fdb83f0f59a1c1bb8c","index":89,"receiptId":"qr_5c8fc4763bed499ebdaeacba"},"start":2,"width":1},{"query":"\"outdoor striped\" canopy","before":{"terms":["\"outdoor striped\"","canopy"],"match":"partial","lost":[],"issues":["partial"],"wanted":[0],"objects":["sha256-57967fea4e6918fc352941e0c6657514e4a18633e2635b2cf76b42bf9f2a467b"],"planRoot":"sha256-f59b01cc82324426e5c8d634aafddd5084400f696d94d0d59030e974732fd87d","resultRoot":"sha256-95cfebf699dc3162fe4a3bf2e8fd0523589f7fd73e4b57c311a725f1c21b6299","index":90,"receiptId":"qr_60c4a49ab97d4cae89e9cda4"},"after":{"terms":["\"outdoor striped\"","canopy"],"match":"partial","lost":[],"issues":["partial"],"wanted":[0],"objects":["sha256-57967fea4e6918fc352941e0c6657514e4a18633e2635b2cf76b42bf9f2a467b"],"planRoot":"sha256-f59b01cc82324426e5c8d634aafddd5084400f696d94d0d59030e974732fd87d","resultRoot":"sha256-fe836a16392a50f007060f9c0c9e79490d2c590a789f20d15136d4439e72cc61","index":91,"receiptId":"qr_15ad7c9f8ca9460eb545e93b"},"start":0,"width":2},{"query":"outdoor \"striped canopy\"","before":{"terms":["outdoor","\"striped canopy\""],"match":"partial","lost":[],"issues":["partial"],"wanted":[0],"objects":["sha256-57967fea4e6918fc352941e0c6657514e4a18633e2635b2cf76b42bf9f2a467b"],"planRoot":"sha256-7e2d0603e08e4ff7bdd9710f410f48675f331cca2695ad800eb8a7685afb09f3","resultRoot":"sha256-e94a8997c8b1882d42fb9e0542dddabc2cbf97b658bd956b0465a99b6ad36ed0","index":92,"receiptId":"qr_40da8aa4fc2844e1ad086272"},"after":{"terms":["outdoor","\"striped canopy\""],"match":"partial","lost":[],"issues":["partial"],"wanted":[0],"objects":["sha256-57967fea4e6918fc352941e0c6657514e4a18633e2635b2cf76b42bf9f2a467b"],"planRoot":"sha256-7e2d0603e08e4ff7bdd9710f410f48675f331cca2695ad800eb8a7685afb09f3","resultRoot":"sha256-f8c2769d932286ba509382074eeab0966b67c4c38430f47919fdfe467dbeea2d","index":93,"receiptId":"qr_6c05b26b69774dfba98ebda0"},"start":1,"width":2},{"query":"\"outdoor striped canopy\"","before":{"terms":["\"outdoor striped canopy\""],"match":"none","lost":[],"issues":["empty"],"wanted":[],"objects":[],"planRoot":"sha256-1117be789dbfcd07c80e5aba961d0465e2c3c931755f07cc9266123d5a49430c","resultRoot":"sha256-3f1d3e6cb9233b9bf6f530babd275d8aa429d5050db6e53075e1472305ceb8ca","index":94,"receiptId":"qr_de06d67d9dc84a80a0ad3eda"},"after":{"terms":["\"outdoor striped canopy\""],"match":"none","lost":[],"issues":["empty"],"wanted":[],"objects":[],"planRoot":"sha256-1117be789dbfcd07c80e5aba961d0465e2c3c931755f07cc9266123d5a49430c","resultRoot":"sha256-78ccd816a1c411004d700d286873f8941909d93f4ccf8e5196d8da89fe37b630","index":95,"receiptId":"qr_cf671108a5f3446fa12d4992"},"start":0,"width":3}]},{"id":"control","query":"paper crane","expect":"Choose the ivory paper.","action":"KEEP","best":[0],"trials":[{"query":"paper crane","before":{"terms":["paper","crane"],"match":"all","lost":[],"issues":[],"wanted":[0],"objects":["sha256-1de32b98da8a8073236051a70c4145cb0baeaec9f3307e719632c344e421739c"],"planRoot":"sha256-6a8633009641ab4adaf520cfc2e832de6721acfa332a519dd24ae5b3fe90076e","resultRoot":"sha256-fa636657c338631f83e8ff95d731228e5e9a0b06df60d5ccd49a4b56c70b8bf0","index":96,"receiptId":"qr_5069a911502b4c5b92200bd4"},"after":{"terms":["paper","crane"],"match":"all","lost":[],"issues":[],"wanted":[0],"objects":["sha256-1de32b98da8a8073236051a70c4145cb0baeaec9f3307e719632c344e421739c"],"planRoot":"sha256-6a8633009641ab4adaf520cfc2e832de6721acfa332a519dd24ae5b3fe90076e","resultRoot":"sha256-ae6e6df224b9afa62481feebca62ff7afce107283f9a6c784854ec44fd0412a5","index":97,"receiptId":"qr_f9f8bed473e844e4a83e720c"},"start":0,"width":0},{"query":"\"paper\" crane","before":{"terms":["\"paper\"","crane"],"match":"all","lost":[],"issues":[],"wanted":[0],"objects":["sha256-1de32b98da8a8073236051a70c4145cb0baeaec9f3307e719632c344e421739c"],"planRoot":"sha256-76fb3b89407e0128e70d6afbbc3946f319fd0fc8d075c409c4b14720a3fd8f24","resultRoot":"sha256-1326c9c1b8c4983de230b7cdd5a012768aa502ca66f302b75bcac0bf1898cfa7","index":98,"receiptId":"qr_6267f07c8445451b8d5f9f38"},"after":{"terms":["\"paper\"","crane"],"match":"all","lost":[],"issues":[],"wanted":[0],"objects":["sha256-1de32b98da8a8073236051a70c4145cb0baeaec9f3307e719632c344e421739c"],"planRoot":"sha256-76fb3b89407e0128e70d6afbbc3946f319fd0fc8d075c409c4b14720a3fd8f24","resultRoot":"sha256-6dd0e619a649d597926aa499308514e574362cf6edd9b927fdb03184d70b8b8e","index":99,"receiptId":"qr_a06fcdc3cc5d45a0ad6a0420"},"start":0,"width":1},{"query":"paper \"crane\"","before":{"terms":["paper","\"crane\""],"match":"all","lost":[],"issues":[],"wanted":[0],"objects":["sha256-1de32b98da8a8073236051a70c4145cb0baeaec9f3307e719632c344e421739c"],"planRoot":"sha256-1f63914e5957fa5cb03328c6e729f33bfe036bdfef7d3f7859b28c92f182ed88","resultRoot":"sha256-c074e44f88218e208302b7d2e0d6f9882b0abf41e82d5b5b1a8db0a53aa5d258","index":100,"receiptId":"qr_00fe7920e67846af82702501"},"after":{"terms":["paper","\"crane\""],"match":"all","lost":[],"issues":[],"wanted":[0],"objects":["sha256-1de32b98da8a8073236051a70c4145cb0baeaec9f3307e719632c344e421739c"],"planRoot":"sha256-1f63914e5957fa5cb03328c6e729f33bfe036bdfef7d3f7859b28c92f182ed88","resultRoot":"sha256-0ee288d17cae73a2af6e0708d0cc635bdaf3af87dcb1033af343b08ca48cea2f","index":101,"receiptId":"qr_1ac55578c6f1420eba6fa4e6"},"start":1,"width":1},{"query":"\"paper crane\"","before":{"terms":["\"paper crane\""],"match":"all","lost":[],"issues":[],"wanted":[0],"objects":["sha256-1de32b98da8a8073236051a70c4145cb0baeaec9f3307e719632c344e421739c"],"planRoot":"sha256-3f1d6ad4f9ad95c0900f47ce85d0ff050b2f24f5b8be79d4904f90ed6c2615a4","resultRoot":"sha256-6dbfacd866c7a33cce89336e45f056c57d5b43e4c7486e3733f582ee5f454916","index":102,"receiptId":"qr_25de8b88e9d74ac599aca5fb"},"after":{"terms":["\"paper crane\""],"match":"all","lost":[],"issues":[],"wanted":[0],"objects":["sha256-1de32b98da8a8073236051a70c4145cb0baeaec9f3307e719632c344e421739c"],"planRoot":"sha256-3f1d6ad4f9ad95c0900f47ce85d0ff050b2f24f5b8be79d4904f90ed6c2615a4","resultRoot":"sha256-aeb791d6f419025816c77345145bd6053173c36a59ae555217372a5f87f32455","index":103,"receiptId":"qr_6a243733f6814ff6a8570737"},"start":0,"width":2}]}],"cards":{"sha256-5019a51dc1ce0ab6a4209a74f4839774db698a5893749a15cab76c7e52979e9a":{"source":"cards/linen.md","heading":"Spare cloth","note":"Studio B rack 27 holds folded backdrops. Pull the lilac cloth."},"sha256-211bcf1e879fcc327f1977e213a99846bb5e3095d5e85af14d92250dca751078":{"source":"cards/drapes.md","heading":"Studio B rack 28","note":"This shelf is for curtains. Pull the indigo drapes."},"sha256-fc68492f48089596ae1ca9133357393e89d4b333007a143e095787bdfb4c453d":{"source":"cards/bunting.md","heading":"Studio A rack 27","note":"This shelf is for bunting. Pull the gold pennants."},"sha256-0cae2b1107bfdf68ca4f0abc30b388bc5bf4c50f1ebaa6a65506a48bbf168c22":{"source":"cards/hinges.md","heading":"Door hardware","note":"Bin A2 has wide leaf hinges. Take two brass hinges."},"sha256-23f2c68ab8e9a3e6af84edf6ad9dd9f9685a0d7910e63c4e3edb9fed58020e9e":{"source":"cards/casters.md","heading":"Bin B2","note":"This drawer contains wheels. Take four locking casters."},"sha256-942b46a9f2eb9e59a4a5de49f25121f8149b6d6730920aac0f5610abffcf14c7":{"source":"cards/screen.md","heading":"Folding silk screen","note":"A freestanding divider belongs in the west alcove. Use the ash frame."},"sha256-5d29740970e416e15e235457a1a662f8ea8ea9c81e36009507b6eb798d5db711":{"source":"cards/press.md","heading":"Silk screen folding table","note":"The table for printing has collapsible legs. Use the steel frame."},"sha256-e17215b8e2e82c55931e1672e402da77512da2bea9fff63e99a1d7ed71a26a77":{"source":"cards/jig.md","heading":"Screen folding silk jig","note":"The jig creases fabric for screens. Use the bamboo frame."},"sha256-438563b7d05d2a0f74f14545a761d68a2ebd4a841a4ab11be25420b6bd451cd4":{"source":"cards/lamp.md","heading":"展台 乙","note":"取一盏白色台灯。"},"sha256-41489270304440f32de74ce7a8f553c9082c12fb15869ed383516923e931ef59":{"source":"cards/fan.md","heading":"展台 甲","note":"取一把蓝色纸扇。"},"sha256-27b940d48912267144e35117911870d6b07c01d3ba6b286e8b58e9522c21fc1a":{"source":"cards/cover.md","heading":"Matte red cover","note":"This order asks for a dull surface. Get the satin sleeve."},"sha256-2ff55b4d8772dabd467430d5e563362c7fdcbf70de909b9848528115f24b2da2":{"source":"cards/palette.md","heading":"Cover red matte","note":"This is an instruction to mask a color sample. Get the blank sheet."},"sha256-1ae1502290afdf8ea48af403c1a1ecf3d38b70c7b6e65c465c71937a76b41848":{"source":"cards/trolley-day.md","heading":"Trolley return for the day shift","note":"During the day the shop door is staffed. Leave it by the green desk."},"sha256-e18b262427f454e550e28045bf70cf6b8c4cb7c3c6fd0b6590ef49bf7d71ce66":{"source":"cards/trolley-night.md","heading":"Trolley return for the night shift","note":"After closing the shop door is locked. Leave it by the orange gate."},"sha256-9ddb2263867b2ea060ab3e7d2ff52b0f2cfcf0f885cdd3ea9532b77e2e1b83f9":{"source":"cards/badges.md","heading":"Badge printer","note":"Old stock is still in the tray. Load the mint roll."},"sha256-2a9a5fc4ac0bf17bd228598ce40c2a07d71e691c84cb33875e67d253d22f7b20":{"source":"cards/badges-new.md","heading":"Badge printer","note":"New badges use the replacement medium. Load the sand roll."},"sha256-57967fea4e6918fc352941e0c6657514e4a18633e2635b2cf76b42bf9f2a467b":{"source":"cards/awning.md","heading":"Striped canopy","note":"The model canopy is for a miniature set. Use the tabletop stand."},"sha256-1de32b98da8a8073236051a70c4145cb0baeaec9f3307e719632c344e421739c":{"source":"cards/crane.md","heading":"Paper crane","note":"One square makes a bird. Choose the ivory paper."}},"pins":{"before":{"sha256":"2e74f849e890f1c04ac74ac4bf6dfae9887334e36d6717f0b67650f655bd87e6","stateRoot":"sha256-526e1fded04155ca224e59fe487f848d50de4038ac88b56108a90e6e3f507309"},"after":{"sha256":"2a6ffb7e3406ae5b649c2f83cbcdfd06462ab79334dc2540572c852b6f638b62","stateRoot":"sha256-02172ca1dcd562fa41c4379828369680d02ea7e7ce638d54228cc722e9da7610"}},"count":104}</script>
+<script>
+
+'use strict';
+
+/** 根据元素编号 id 返回页面中已有的元素。 */
+function byId(id) {
+  return document.getElementById(id);
+}
+
+/** 以标签名 tag、样式名 cls 和可选纯文本 text 生成元素，返回尚未挂载的节点。 */
+function el(tag, cls = '', text = '') {
+  const node = document.createElement(tag);
+  node.className = cls;
+  node.textContent = text;
+  return node;
+}
+
+/** 返回 n 的两位十进制显示。 */
+function two(n) {
+  return String(n).padStart(2, '0');
+}
+
+const {report, cards, pins, count} = JSON.parse(byId('snapshot').textContent);
+const labels = {QUOTE: 'Quote', HOLD: 'Hold', KEEP: 'Keep'};
+const issues = {empty: 'No hits', partial: 'Partial', ambiguous: 'Multiple hits', dropped: 'Lost terms', wrong: 'Text absent'};
+const insight = {
+  rack: ['Term loss', 'An “all” match can lose B and 27.', 'The original plan keeps only studio and rack. Two new cards push the lilac cloth down to second place.'],
+  bin: ['Short code', 'A2 disappears from the plan.', 'The original search finds the right drawer by chance. Once bin B2 arrives, the search also returns wheels.'],
+  screen: ['Version drift', 'Each pin favors a different pair.', 'Try quoting the first two words, then the last two. Only the full phrase separates the divider from both tools.'],
+  booth: ['Short words', 'A single hit can hide a lost word.', 'The unquoted query leaves an empty plan. Quoting 乙 alone finds the lamp but still drops 展台.'],
+  cover: ['Equal repairs', 'Two shortest phrases survive.', 'The new palette card uses the same words in reverse. Either adjacent pair distinguishes the sleeve on both pins.'],
+  shift: ['Ambiguity', 'The shift is missing.', 'The new pin gives two return points. Both notes contain the entire phrase, so more context is needed.', 'Ask which shift the trolley belongs to.'],
+  changed: ['Content drift', 'One hit, different instructions.', 'The new card calls for a sand roll. Quotation marks cannot bring the old mint roll back.', 'Check the expectation against the new note.'],
+  partial: ['Partial match', 'The right text is only a partial match.', 'The model canopy card never mentions outdoor. Quoting the whole request leaves zero results.', 'Find evidence for outdoor use.'],
+  control: ['Control', 'The original query already works.', 'Both plans retain every word and return one card containing the expected text. Quoting more adds no value.', 'Keep the two unquoted words.']
+};
+let selectedCase = 0;
+let selectedProbe = 0;
+
+/** 从当前用例的实际试验中取出编号为 probe 的候选，返回两版记录。 */
+function trialAt(probe) {
+  return report[selectedCase].trials[probe];
+}
+
+/** 由单版查询结果 row 返回供界面和辅助技术使用的判定文本。 */
+function verdict(row) {
+  return row.issues.map(issue => issues[issue]).join(' · ') || 'Pass';
+}
+
+/** 只高亮原文 text 中首次出现的 literal，返回片段；绝不将卡片或查询解释为网页标记。 */
+function highlight(text, literal) {
+  const part = document.createDocumentFragment();
+  const at = text.indexOf(literal);
+  if (at < 0) part.append(text);
+  else part.append(text.slice(0, at), el('mark', '', literal), text.slice(at + literal.length));
+  return part;
+}
+
+/** 将版本记录 row 转为排名列表；expected 是测试预期文本。返回保留回执中命中顺序的节点。 */
+function ranked(row, expected) {
+  if (!row.objects.length) return el('p', 'empty', 'No card was returned for this query.');
+  const list = el('ol');
+  for (const [i, id] of row.objects.entries()) {
+    const card = cards[id];
+    const item = el('li');
+    const block = el('div');
+    const heading = el('div', 'hit');
+    heading.append(highlight(card.heading, expected));
+    const note = el('p');
+    note.append(highlight(card.note, expected));
+    block.append(heading, note);
+    item.title = card.source;
+    item.append(el('span', 'rank', '#' + (i + 1)), block);
+    list.append(item);
+  }
+  return list;
+}
+
+/** 展示 key 版的 row，name 是显示名，expected 是独立的测试预期。只更新对应的证据栏，无返回值。 */
+function showEdition(key, name, row, expected) {
+  const header = el('div', 'trace');
+  const line = el('div', 'verdict');
+  const title = el('h3', '', name);
+  title.append(el('code', '', pins[key].sha256.slice(0, 8)));
+  const status = el('span', 'status ' + (row.issues.length ? 'fail' : 'pass'), verdict(row));
+  line.append(title, status);
+  const terms = el('div', 'terms', 'Plan ');
+  if (row.terms.length) {
+    for (const term of row.terms) terms.append(el('code', '', term));
+  } else terms.append(el('em', '', 'No terms'));
+  terms.append(el('span', 'match', 'Match '), el('code', '', row.match));
+  header.append(line, terms);
+  if (row.lost.length) {
+    const missing = el('div', 'terms', 'Dropped ');
+    const original = trialAt(0).query.split(' ');
+    for (const lost of row.lost) {
+      const word = original.find(token => token.toLowerCase() === lost);
+      missing.append(el('span', 'lost mono', word ?? lost));
+    }
+    header.append(missing);
+  }
+  const summary = el('div', 'rank-title');
+  const ranks = row.wanted.map(index => '#' + (index + 1)).join(', ');
+  summary.append(el('b', '', row.objects.length + (row.objects.length === 1 ? ' hit' : ' hits')),
+    el('span', '', ranks ? 'Expected text at ' + ranks : 'Expected text absent'));
+  byId(key).replaceChildren(header, summary, ranked(row, expected));
+}
+
+/** 为固定版本 key 生成仅供阅读的命令及证据定位信息。name 为标题，row 为单版试验记录，返回一个证据面板。 */
+function receiptPanel(key, name, row) {
+  const panel = el('section', 'proof');
+  const title = el('div', 'proof-heading');
+  title.append(el('strong', '', name), el('code', '', 'evidence.json [' + row.index + ']'));
+  const fields = el('dl');
+  for (const [label, value] of [
+    ['Receipt ID', row.receiptId], ['Image SHA-256', pins[key].sha256],
+    ['State root', pins[key].stateRoot], ['Plan root', row.planRoot], ['Result root', row.resultRoot]
+  ]) {
+    fields.append(el('dt', '', label), el('dd', '', value));
+  }
+  // 命令只使用固定版本名和从零开始的数字下标，不拼接查询、卡片内容或任意路径。
+  const file = 'probe-' + row.index + '.json';
+  const exportStep = 'node -e "const b=require(\'./evidence.json\')[' + row.index +
+    ']; require(\'node:fs\').writeFileSync(\'' + file + '\',JSON.stringify(b,null,2)+\'\\n\',{flag:\'wx\'})"';
+  const cli = 'node node_modules/@knolo/cli/bin/knolo.mjs receipt ';
+  const args = ' ' + file + ' --pack ' + key + '.v5';
+  panel.append(title, fields, el('pre', '', [exportStep, cli + 'verify' + args, cli + 'cite' + args].join('\n')));
+  return panel;
+}
+
+/** 根据 probe 显示完整查询，preview 区分临时悬停预览与已选记录。无返回值。 */
+function readout(probe, preview = false) {
+  const node = byId('current');
+  node.classList.toggle('previewing', preview);
+  node.textContent = (preview ? 'Preview · ' : 'Viewing · ') + trialAt(probe).query;
+}
+
+/** 选择当前用例内编号为 probe 的试验，联动全部按钮、两版结果与证据索引。无返回值。 */
+function showProbe(probe) {
+  selectedProbe = probe;
+  const record = report[selectedCase];
+  const trial = trialAt(probe);
+  for (const button of document.querySelectorAll('[data-probe]')) {
+    button.setAttribute('aria-pressed', String(Number(button.dataset.probe) === probe));
+  }
+  readout(probe);
+  showEdition('before', 'Before', trial.before, record.expect);
+  showEdition('after', 'After', trial.after, record.expect);
+  byId('receipts').replaceChildren(receiptPanel('before', 'Before', trial.before), receiptPanel('after', 'After', trial.after));
+  byId('receipt-count').textContent = 'Probe ' + (probe + 1) + ' of ' + record.trials.length;
+  byId('announce').textContent = trial.query + '. Before, ' + verdict(trial.before) + '. After, ' + verdict(trial.after);
+}
+
+/** 将 button 绑定到 probe 对应的候选记录。返回该按钮，方便构造不同形式的查询控件。 */
+function bind(button, probe) {
+  button.type = 'button';
+  button.dataset.probe = probe;
+  button.onclick = () => showProbe(probe);
+  return button;
+}
+
+/** 将 button 渲染为编号 probe 的查询选项，label 为可读标题。原始查询标出丢词，修复方案标出短语。无返回值。 */
+function queryChoice(button, probe, label) {
+  const trial = trialAt(probe);
+  const line = el('span', 'row');
+  const count = trial.before.objects.length + ' → ' + trial.after.objects.length;
+  line.append(el('span', 'kicker', label), el('span', 'delta mono', 'Hits ' + count));
+  const query = el('code');
+  const lost = new Set([...trial.before.lost, ...trial.after.lost]);
+  const original = trialAt(0).query.split(' ');
+  if (!trial.width) {
+    for (const [i, word] of original.entries()) {
+      if (i) query.append(' ');
+      query.append(lost.has(word.toLowerCase()) ? el('span', 'lost', word) : word);
+    }
+  } else {
+    const start = trial.query.indexOf('"');
+    const end = trial.query.lastIndexOf('"') + 1;
+    query.append(trial.query.slice(0, start), el('span', 'quoted', trial.query.slice(start, end)), trial.query.slice(end));
+  }
+  bind(button, probe).replaceChildren(line, query);
+}
+
+/** 将全部方案绘制为等宽按钮。record 是当前用例，长柱表示位于引号内的词。无返回值。 */
+function spans(record) {
+  const host = byId('variants');
+  host.replaceChildren();
+  const size = record.trials[0].query.split(' ').length;
+  for (const [probe, trial] of record.trials.entries()) {
+    const pass = !trial.before.issues.length && !trial.after.issues.length;
+    const button = bind(el('button', pass ? 'pass' : ''), probe);
+    button.title = trial.query + ' · Before — ' + verdict(trial.before) + ' · After — ' + verdict(trial.after);
+    button.setAttribute('aria-label', button.title);
+    for (let i = 0; i < size; i++) {
+      button.append(el('i', i >= trial.start && i < trial.start + trial.width ? 'on' : ''));
+    }
+    // 换用例时移除仍有焦点的按钮会触发失焦事件。旧按钮不能再引用新用例的候选下标。
+    button.onmouseenter = button.onfocus = () => {
+      if (button.isConnected && report[selectedCase] === record) readout(probe, probe !== selectedProbe);
+    };
+    button.onmouseleave = button.onblur = () => {
+      if (button.isConnected && report[selectedCase] === record) readout(selectedProbe);
+    };
+    host.append(button);
+  }
+}
+
+/** 选择用例 index，同步桌面和手机导航并显示原始查询。无返回值。 */
+function chooseCase(index) {
+  selectedProbe = 0;
+  selectedCase = index;
+  const record = report[index];
+  const [tag, title, explanation, next] = insight[record.id];
+  byId('picker').value = String(index);
+  for (const [i, button] of [...byId('cases').querySelectorAll('button')].entries()) {
+    if (i === index) button.setAttribute('aria-current', 'true');
+    else button.removeAttribute('aria-current');
+  }
+  byId('position').textContent = 'Case ' + two(index + 1) + ' / ' + two(report.length);
+  byId('tag').textContent = tag;
+  byId('headline').textContent = title;
+  byId('insight').textContent = explanation;
+  byId('expect').textContent = '“' + record.expect + '”';
+  queryChoice(byId('original'), 0, 'Original query');
+  const best = byId('best');
+  best.replaceChildren();
+  if (record.action === 'QUOTE') {
+    for (const [i, probe] of record.best.entries()) {
+      const button = el('button', 'choice');
+      queryChoice(button, probe, record.best.length === 1 ? 'Shortest fix' : 'Tied fix ' + (i + 1));
+      best.append(button);
+    }
+  } else {
+    const note = el('div', 'choice message');
+    note.append(el('span', 'kicker', record.action === 'HOLD' ? 'Hold · No stable quote' : 'Keep · Passes both pins'),
+      el('strong', '', next));
+    best.append(note);
+  }
+  spans(record);
+  showProbe(0);
+}
+
+/** 使用已验证样例完成导航初始化。无参数，无返回值。 */
+function start() {
+  let group;
+  for (const [index, record] of report.entries()) {
+    if (group !== record.action) {
+      group = record.action;
+      const total = report.filter(r => r.action === group).length;
+      byId('cases').append(el('div', 'kicker group', labels[group] + ' · ' + two(total)));
+    }
+    const button = el('button');
+    button.type = 'button';
+    button.append(el('span', 'mono', two(index + 1)), record.query);
+    button.onclick = () => {
+      chooseCase(index);
+      window.scrollTo(0, 0);
+    };
+    byId('cases').append(button);
+    byId('picker').add(new Option(two(index + 1) + ' · ' + record.query + ' — ' + labels[group], index));
+  }
+  byId('total').textContent = count + ' MCP receipts';
+  byId('picker').onchange = () => chooseCase(Number(byId('picker').value));
+  byId('help').onclick = () => byId('guide').showModal();
+  byId('close').onclick = () => byId('guide').close();
+  chooseCase(0);
+}
+
+start();
+</script>
+</body>
+</html>

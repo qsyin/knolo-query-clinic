@@ -1,0 +1,11 @@
+[
+  {"id":"rack", "query":"studio B rack 27", "expect":"Pull the lilac cloth."},
+  {"id":"bin", "query":"bin A2", "expect":"Take two brass hinges."},
+  {"id":"screen", "query":"folding silk screen", "expect":"Use the ash frame."},
+  {"id":"booth", "query":"展台 乙", "expect":"取一盏白色台灯。"},
+  {"id":"cover", "query":"matte red cover", "expect":"Get the satin sleeve."},
+  {"id":"shift", "query":"trolley return", "expect":"Leave it by the green desk."},
+  {"id":"changed", "query":"badge printer", "expect":"Load the mint roll."},
+  {"id":"partial", "query":"outdoor striped canopy", "expect":"Use the tabletop stand."},
+  {"id":"control", "query":"paper crane", "expect":"Choose the ivory paper."}
+]

@@ -1,0 +1,102 @@
+[
+  {
+    "key": "linen",
+    "heading": "Spare cloth",
+    "note": "Studio B rack 27 holds folded backdrops. Pull the lilac cloth."
+  },
+  {
+    "key": "bunting",
+    "edition": "after",
+    "heading": "Studio A rack 27",
+    "note": "This shelf is for bunting. Pull the gold pennants."
+  },
+  {
+    "key": "drapes",
+    "edition": "after",
+    "heading": "Studio B rack 28",
+    "note": "This shelf is for curtains. Pull the indigo drapes."
+  },
+  {
+    "key": "hinges",
+    "heading": "Door hardware",
+    "note": "Bin A2 has wide leaf hinges. Take two brass hinges."
+  },
+  {
+    "key": "casters",
+    "edition": "after",
+    "heading": "Bin B2",
+    "note": "This drawer contains wheels. Take four locking casters."
+  },
+  {
+    "key": "screen",
+    "heading": "Folding silk screen",
+    "note": "A freestanding divider belongs in the west alcove. Use the ash frame."
+  },
+  {
+    "key": "press",
+    "edition": "before",
+    "heading": "Silk screen folding table",
+    "note": "The table for printing has collapsible legs. Use the steel frame."
+  },
+  {
+    "key": "jig",
+    "edition": "after",
+    "heading": "Screen folding silk jig",
+    "note": "The jig creases fabric for screens. Use the bamboo frame."
+  },
+  {
+    "key": "trolley-day",
+    "heading": "Trolley return for the day shift",
+    "note": "During the day the shop door is staffed. Leave it by the green desk."
+  },
+  {
+    "key": "trolley-night",
+    "edition": "after",
+    "heading": "Trolley return for the night shift",
+    "note": "After closing the shop door is locked. Leave it by the orange gate."
+  },
+  {
+    "key": "crane",
+    "heading": "Paper crane",
+    "note": "One square makes a bird. Choose the ivory paper."
+  },
+  {
+    "key": "lamp",
+    "heading": "展台 乙",
+    "note": "取一盏白色台灯。"
+  },
+  {
+    "key": "fan",
+    "edition": "after",
+    "heading": "展台 甲",
+    "note": "取一把蓝色纸扇。"
+  },
+  {
+    "key": "awning",
+    "heading": "Striped canopy",
+    "note": "The model canopy is for a miniature set. Use the tabletop stand."
+  },
+  {
+    "key": "badges",
+    "edition": "before",
+    "heading": "Badge printer",
+    "note": "Old stock is still in the tray. Load the mint roll."
+  },
+  {
+    "key": "badges-new",
+    "edition": "after",
+    "heading": "Badge printer",
+    "note": "New badges use the replacement medium. Load the sand roll."
+  },
+  {
+    "key": "cover",
+    "heading": "Matte red cover",
+    "note": "This order asks for a dull surface. Get the satin sleeve."
+  },
+  {
+    "key": "palette",
+    "edition": "after",
+    "heading": "Cover red matte",
+    "note": "This is an instruction to mask a color sample. Get the blank sheet."
+  }
+]

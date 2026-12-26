@@ -1,0 +1,28 @@
+{
+  "name": "knolo-query-clinic",
+  "version": "1.0.0",
+  "description": "Replay a search on two local Knolo images and test the smallest phrase that keeps the intended result unique.",
+  "license": "Apache-2.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.14" },
+  "scripts": {
+    "test": "node --test clinic.test.mjs",
+    "demo": "node clinic.mjs",
+    "smoke": "node proof.mjs smoke",
+    "export": "node proof.mjs export",
+    "view:build": "node viewer.mjs",
+    "verify": "node proof.mjs verify && node viewer.mjs --check",
+    "replay": "node proof.mjs replay",
+    "build:pack": "node proof.mjs build",
+    "check": "node clinic.mjs --check --plan reviewed.json"
+  },
+  "devDependencies": {
+    "@knolo/box": "0.1.2",
+    "@knolo/cli": "6.2.11",
+    "@knolo/core": "6.2.4",
+    "@knolo/exchange": "0.1.1",
+    "@knolo/mcp": "0.2.4",
+    "@knolo/tools": "0.2.2"
+  }
+}
